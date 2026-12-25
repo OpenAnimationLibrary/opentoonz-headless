@@ -18,3 +18,7 @@ cmake --build toonz/build --config Release --target scriptengine_test --parallel
 ```
 
 Put Qt and the native runtime DLLs on PATH as in the Windows build. The test executable runs each test.toonzscript in the actual ScriptEngine before the standard binding tests. Each example is self-contained and returns true on success. Build the OpenToonz target in the same checkout to use the constructors in the Script Console. The staging step does not add a Qt 6 JSON-RPC server.
+
+## Windows test configuration
+
+The staged checkout limits TOONZLIB_EXPORTS to the DLL target so the test executable imports ScriptEngine metadata. Three existing FilePath and run() assertions use QDir::toNativeSeparators for their expected paths. The filenames, line numbers and error text are still compared. These changes apply to the test checkout only.
