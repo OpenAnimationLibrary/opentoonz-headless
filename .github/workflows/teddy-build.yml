@@ -1,0 +1,147 @@
+name: Teddy Windows OpenGL runtime
+on:
+  push:
+    branches: [testing/teddy-opengl]
+    paths: [.github/workflows/teddy-build.yml, toonz/sources/toonzlib/scriptbinding_rasterizer.cpp]
+permissions:
+  contents: read
+
+jobs:
+  Windows:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      # QT related variable
+      QT_PATH: ${{ github.workspace }}\thirdparty\qt\5.15.2_wintab\msvc2019_64  # Path to custom Qt
+
+      # Visual Studio related variables
+      MSVCVERSION: "Visual Studio 17 2022"  # Visual Studio version
+      
+      # Boost-related variables      
+      BOOST_TOOLSET: "14.3"                 # Boost MSVC Toolset version
+      BOOST_VERSION: "1.87.0"               # Boost version
+      BOOST_ROOT: C:\local\boost_1_87_0     # Path to Boost library root
+      
+      # OpenCV-related variables      
+      OPENCV_VERSION: "4.13.0"              # OpenCV version
+      OpenCV_DIR: C:\tools\opencv\build     # Path to OpenCV
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          lfs: false
+
+      # Cache OpenCV and Boost libraries
+      - name: Cache OpenCV and Boost
+        id: cache-deps
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            C:\tools\opencv
+            ${{ env.BOOST_ROOT }}
+          key: ${{ runner.os }}-opencv-boost-${{ env.OPENCV_VERSION }}-boost-${{ env.BOOST_VERSION }}
+          restore-keys: |
+            ${{ runner.os }}-opencv-boost-${{ env.OPENCV_VERSION }}-boost-
+
+      # Install OpenCV and Boost if the cache is missing
+      - name: Install OpenCV and Boost if cache is missing
+        if: steps.cache-deps.outputs.cache-hit != 'true'
+        run: |
+          @echo on
+          choco install opencv --version=${{ env.OPENCV_VERSION }} -y || exit /b 1
+          choco install boost-msvc-${{ env.BOOST_TOOLSET }} --version=${{ env.BOOST_VERSION }} -y || exit /b 1
+        shell: cmd
+
+      - name: Save installed dependencies before compilation
+        if: steps.cache-deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            C:\tools\opencv
+            ${{ env.BOOST_ROOT }}
+          key: ${{ steps.cache-deps.outputs.cache-primary-key }}
+
+      # Install custom Qt 5.15.2 with WinTab support
+      - name: Install custom Qt 5.15.2 with WinTab support
+        run: |
+          @echo on
+          mkdir thirdparty\qt
+          curl -fsSL -o Qt5.15.2_wintab.zip https://github.com/shun-iwasawa/qt5/releases/download/v5.15.2_wintab/Qt5.15.2_wintab.zip
+          7z x Qt5.15.2_wintab.zip
+          move Qt5.15.2_wintab\5.15.2_wintab thirdparty\qt
+        shell: cmd
+
+      - name: Install third-party prebuilt libs (LFS workaround)
+        run: |
+          @echo on
+          curl -fsSL -o thirdparty-libs.zip https://github.com/andeon/opentoonz-thirdparty-libs/releases/download/prebuilt-libs-v1/thirdparty-libs.zip
+          7z x -y thirdparty-libs.zip
+        shell: cmd    
+
+      # Add msbuild to PATH for build process
+      - name: Add msbuild to PATH
+        uses: microsoft/setup-msbuild@v3
+
+      # CMake configuration step
+      - name: CMake configuration
+        run: |
+          @echo on
+          cd thirdparty
+          copy /Y tiff-4.0.3\libtiff\tif_config.vc.h tiff-4.0.3\libtiff\tif_config.h
+          copy /Y tiff-4.0.3\libtiff\tiffconf.vc.h tiff-4.0.3\libtiff\tiffconf.h
+          copy /Y libpng-1.6.21\scripts\pnglibconf.h.prebuilt libpng-1.6.21\pnglibconf.h
+
+          cd ../toonz
+          rmdir /S /Q build
+          mkdir build
+          cd build
+
+          cmake ..\sources -G "%MSVCVERSION%" -Ax64 -DQT_PATH="%QT_PATH%" -DBOOST_ROOT="%BOOST_ROOT%" -DOpenCV_DIR="%OpenCV_DIR%" -DWITH_WINTAB=Y
+        shell: cmd
+
+      - name: Build Windows x64 headless console and compression helpers
+        run: cmake --build toonz/build --config RelWithDebInfo --target toonz_headless lzocompress lzodecompress --parallel 3 -- /v:minimal
+
+      - name: Stage headless runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = New-Item -ItemType Directory -Path headless
+          $bin = 'toonz/build/RelWithDebInfo'
+          Copy-Item "$bin/*.dll","$bin/toonz_headless.exe","$bin/lzocompress.exe","$bin/lzodecompress.exe" $out
+          Copy-Item thirdparty/glut/3.7.6/lib/glut64.dll,thirdparty/glew/glew-1.9.0/bin/64bit/glew32.dll $out
+          Copy-Item thirdparty/libmypaint/dist/64/*.dll $out
+          Copy-Item "$env:OpenCV_DIR/x64/vc16/bin/opencv_world4130.dll" $out
+          $env:PATH = "$env:QT_PATH/bin;$env:PATH"
+          # The scripting and multimedia imports live in the project DLLs.
+          $modules = Get-ChildItem "$bin/*.dll" -File
+          & "$env:QT_PATH/bin/windeployqt.exe" --release --no-compiler-runtime --no-translations --dir $out.FullName "$out/toonz_headless.exe" $modules.FullName
+          if (!(Test-Path "$out/Qt5Script.dll")) {
+            Copy-Item "$env:QT_PATH/bin/Qt5Script.dll" $out
+          }
+          if ($LASTEXITCODE) { throw 'Qt deployment failed' }
+          New-Item -ItemType Directory -Force -Path "$out/platforms" | Out-Null
+          Copy-Item "$env:QT_PATH/plugins/platforms/qoffscreen.dll" "$out/platforms/"
+          foreach ($file in 'Qt5Script.dll','Qt5Gui.dll','Qt5Core.dll','platforms/qoffscreen.dll') {
+            if (!(Test-Path "$out/$file")) { throw "Missing $file" }
+          }
+
+      - name: Add script launcher, examples and notices
+        shell: pwsh
+        run: |
+          $kit = 'toonz/sources/toonz_headless/test-kit'
+          Copy-Item "$kit/Run-Tests.cmd","$kit/START-HERE.md",LICENSE.txt,HEADLESS_API.md headless/
+          Copy-Item "$kit/examples" headless/examples -Recurse
+          Copy-Item stuff/doc/LICENSE headless/licenses -Recurse
+
+      - name: Test packaged scripting session on Windows
+        timeout-minutes: 2
+        working-directory: headless
+        run: python ../.github/scripts/headless_smoke_test.py ./toonz_headless.exe
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: teddy-runtime-x64
+          path: headless/
+          if-no-files-found: error
+          retention-days: 7

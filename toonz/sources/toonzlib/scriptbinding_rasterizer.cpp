@@ -6,6 +6,8 @@
 #include "toonz/tcamera.h"
 #include "toonz/stage.h"
 #include "tofflinegl.h"
+#include "tgl.h"
+#include <cstdio>
 #include "tvectorrenderdata.h"
 #include "ttoonzimage.h"
 #include "toonz/toonzimageutils.h"
@@ -125,6 +127,23 @@ Q_INVOKABLE QScriptValue Rasterizer::rasterize(QScriptValue arg) {
 
     TOfflineGL *glContext = new TOfflineGL(res);
     glContext->makeCurrent();
+
+    // Report the context used for the vector drawing itself. The Qt platform
+    // plugin can have a different GL implementation or no GL support at all.
+    if (qEnvironmentVariableIsSet("OT_HEADLESS_GL_TRACE")) {
+      const auto *vendor   = glGetString(GL_VENDOR);
+      const auto *renderer = glGetString(GL_RENDERER);
+      const auto *version  = glGetString(GL_VERSION);
+      if (!vendor || !renderer || !version) {
+        delete glContext;
+        return context()->throwError(tr("No current OpenGL rasterizer context"));
+      }
+      std::fprintf(stderr, "OpenGL vendor=%s | renderer=%s | version=%s\n",
+                   reinterpret_cast<const char *>(vendor),
+                   reinterpret_cast<const char *>(renderer),
+                   reinterpret_cast<const char *>(version));
+      std::fflush(stderr);
+    }
 
     TVectorRenderData rd(TVectorRenderData::ProductionSettings(), aff, TRect(),
                          palette);
