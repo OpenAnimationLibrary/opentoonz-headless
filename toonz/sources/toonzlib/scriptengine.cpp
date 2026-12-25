@@ -145,6 +145,9 @@ public:
     QScriptValue result = m_engine->m_engine->evaluate(m_cmd);
     if (result.isError()) {
       m_engine->emitOutput(ScriptEngine::SyntaxError, result.toString());
+    } else if (m_engine->m_engine->hasUncaughtException()) {
+      // JavaScript also permits throwing primitives such as strings.
+      m_engine->emitOutput(ScriptEngine::ExecutionError, result.toString());
     } else if (result.isUndefined()) {
       m_engine->emitOutput(ScriptEngine::UndefinedEvaluationResult,
                            "undefined");

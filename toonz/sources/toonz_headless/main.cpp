@@ -30,6 +30,7 @@ class JsonRpcHandler : public QObject {
   QTextStream m_stdout;
   int m_currentId;
   QString m_pendingOutput;
+  bool m_evaluationFailed = false;
 
 public:
   JsonRpcHandler(QObject *parent = nullptr)
@@ -84,6 +85,7 @@ public slots:
         return;
       }
       m_pendingOutput.clear();
+      m_evaluationFailed = false;
       m_scriptEngine->evaluate(code);
       // Wait for evaluationDone signal
     } else if (method == "ping") {
@@ -100,7 +102,8 @@ public slots:
 
 private slots:
   void onOutput(int type, const QString &value) {
-    // Accumulate output from print/warning calls during evaluation
+    if (type == ScriptEngine::SyntaxError || type == ScriptEngine::ExecutionError)
+      m_evaluationFailed = true;
     if (!m_pendingOutput.isEmpty()) m_pendingOutput += "\n";
     m_pendingOutput += value;
   }
@@ -112,7 +115,7 @@ private slots:
     if (!m_pendingOutput.isEmpty()) {
       result["output"] = m_pendingOutput;
     }
-    result["ok"] = true;
+    result["ok"] = !m_evaluationFailed;
 
     sendResult(m_currentId, result);
     QTimer::singleShot(0, this, &JsonRpcHandler::processNextLine);

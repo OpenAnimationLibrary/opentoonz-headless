@@ -74,7 +74,15 @@ def main() -> int:
         requests = [
             {"id": 1, "method": "ping", "params": {}},
             {"id": 2, "method": "eval", "params": {"code": "print(6 * 7)"}},
-            {"id": 3, "method": "quit", "params": {}},
+            {"id": 3, "method": "eval", "params": {"code": "var saved = 40;"}},
+            {"id": 4, "method": "eval", "params": {"code": "var = ;"}},
+            {"id": 5, "method": "eval", "params": {
+                "code": "print('before'); throw new Error('failed');"
+            }},
+            {"id": 6, "method": "eval", "params": {"code": "throw 'plain';"}},
+            {"id": 7, "method": "eval", "params": {"code": "warning('notice')"}},
+            {"id": 8, "method": "eval", "params": {"code": "print(saved + 2)"}},
+            {"id": 9, "method": "quit", "params": {}},
         ]
 
         responses: dict[int, dict] = {}
@@ -88,7 +96,16 @@ def main() -> int:
         assert responses[1]["result"] == "pong", responses[1]
         assert responses[2]["result"]["ok"] is True, responses[2]
         assert responses[2]["result"]["output"].strip() == "42", responses[2]
-        assert responses[3]["result"] == "bye", responses[3]
+        assert responses[3]["result"]["ok"] is True, responses[3]
+        for index in (4, 5, 6):
+            result = responses[index]["result"]
+            assert result["ok"] is False and result["output"], result
+        assert "before" in responses[5]["result"]["output"], responses[5]
+        assert "failed" in responses[5]["result"]["output"], responses[5]
+        assert "plain" in responses[6]["result"]["output"], responses[6]
+        assert responses[7]["result"]["ok"] is True, responses[7]
+        assert responses[8]["result"] == {"ok": True, "output": "42"}, responses[8]
+        assert responses[9]["result"] == "bye", responses[9]
 
         return_code = process.wait(timeout=15)
         assert return_code == 0, return_code
