@@ -1,28 +1,37 @@
 name: Windows Build
 
+# Qt 6 uses a separate engine checkout and test job.
 on:
+  workflow_dispatch:
   push:
-    branches:
-      - master  # Specify branches where the workflow should run
+    branches: [master]
+    tags: ['v*']
     paths:
-      - '**/*'                                    # Include all files in the repository
-      - '!appveyor.yml'                           # Ignore changes in AppVeyor
-      - '!README.md'                              # Exclude README
-      - '!doc/**'                                 # Exclude documentation
-      - '!**/.github/**'                          # Exclude everything in .github folder
-      - '.github/workflows/workflow_windows.yml'  # Include Windows workflow file
+      - '**/*'
+      - '!appveyor.yml'
+      - '!README.md'
+      - '!doc/**'
+      - '!qt6/**'
+      - '!.github/**'
+      - '.github/workflows/workflow_windows.yml'
   pull_request:
     paths:
       - '**/*'
       - '!appveyor.yml'
       - '!README.md'
       - '!doc/**'
-      - '!**/.github/**'
+      - '!qt6/**'
+      - '!.github/**'
       - '.github/workflows/workflow_windows.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   Windows:
-    runs-on: windows-2025
+    runs-on: windows-2022
+    timeout-minutes: 60
     env:
       # QT related variable
       QT_PATH: ${{ github.workspace }}\thirdparty\qt\5.15.2_wintab\msvc2019_64  # Path to custom Qt
@@ -47,7 +56,7 @@ jobs:
       # Cache OpenCV and Boost libraries
       - name: Cache OpenCV and Boost
         id: cache-deps
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: |
             C:\tools\opencv
@@ -61,9 +70,18 @@ jobs:
         if: steps.cache-deps.outputs.cache-hit != 'true'
         run: |
           @echo on
-          choco install opencv --version=${{ env.OPENCV_VERSION }} -y
-          choco install boost-msvc-${{ env.BOOST_TOOLSET }} --version=${{ env.BOOST_VERSION }} -y
+          choco install opencv --version=${{ env.OPENCV_VERSION }} -y || exit /b 1
+          choco install boost-msvc-${{ env.BOOST_TOOLSET }} --version=${{ env.BOOST_VERSION }} -y || exit /b 1
         shell: cmd
+
+      - name: Save installed dependencies before compilation
+        if: steps.cache-deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            C:\tools\opencv
+            ${{ env.BOOST_ROOT }}
+          key: ${{ steps.cache-deps.outputs.cache-primary-key }}
 
       # Install custom Qt 5.15.2 with WinTab support
       - name: Install custom Qt 5.15.2 with WinTab support
@@ -84,7 +102,7 @@ jobs:
 
       # Add msbuild to PATH for build process
       - name: Add msbuild to PATH
-        uses: microsoft/setup-msbuild@v2
+        uses: microsoft/setup-msbuild@v3
 
       # CMake configuration step
       - name: CMake configuration
