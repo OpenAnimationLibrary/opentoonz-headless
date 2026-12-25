@@ -1,0 +1,72 @@
+// Teddy | An OT-Headless vector drawing. No raster templates or external assets.
+// In stage coordinates (0,0) is the middle and positive Y points up.
+var size = 768;
+var frames = 36;
+var palette = new Palette();
+palette.addPage("Teddy");
+function color(rgb) {
+    return palette.addColor((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 255);
+}
+
+var night = color(0x201336), sky = color(0x38225c);
+var ink = color(0x421f2b), fur = color(0xeb9144), vanilla = color(0xffe8b8);
+var art, x0, y0, cs, sn;
+function origin(x, y, angle) {
+    x0 = x; y0 = y;
+    cs = Math.cos(angle); sn = Math.sin(angle);
+}
+function pt(x, y, r) {
+    return [x0 + cs*x - sn*y, y0 + sn*x + cs*y, r];
+}
+function draw(id, points) {
+    var stroke = new Stroke();
+    stroke.addPoints(points);
+    stroke.build();
+    stroke.setStyle(id);
+    art.addStroke(stroke);
+}
+function bar(id, x, y, endX, endY, r) {
+    draw(id, [pt(x,y,r), pt(endX,endY,r)]);
+}
+function spot(id, x, y, r) {
+    bar(id, x-0.25,y, x+0.25,y, r);
+}
+function arc(id, x, y, cx, cy, endX, endY, r) {
+    draw(id, [pt(x,y,r), pt(cx,cy,r), pt(endX,endY,r)]);
+}
+function paint(t) {
+    origin(0,0,0);
+    bar(night, -250,0,250,0,420);
+    spot(sky, 0,0,320);
+    spot(ink, -116,192,64);
+    spot(ink, 116,192,64);
+    bar(fur, -26,81,26,81,142);
+    spot(ink, -72,91,17); spot(ink,72,91,17);
+    bar(vanilla, -26,31,26,31,40);
+    arc(ink, -20,42,0,13,20,42,4);
+    arc(ink,-200,-160,-40,-30,152,-130,46);
+    draw(fur,[pt(-175,-170,35),pt(-36,-40,24),pt(150,-138,42)]);
+}
+
+var camera = new Rasterizer();
+camera.colorMapped = false; // Full-color TOfflineGL path
+camera.antialiasing = true;
+camera.xres = camera.yres = size;
+camera.dpi = 53.33333; // Stage::inch, one drawing unit per pixel
+var level = new Level();
+for (var f = 0; f < 2; f++) {
+    art = new VectorImage();
+    art.setPalette(palette);
+    paint(f * 2 * Math.PI / frames);
+    var source = art.toImage();
+    if (source.type !== "Vector" || camera.colorMapped)
+        throw new Error("Expected a vector drawing and full-color renderer");
+    var raster = camera.rasterize(source);
+    if (raster.type !== "Raster" || raster.width !== size || raster.height !== size)
+        throw new Error("Unexpected output: " + raster);
+    var file = "Teddy." + ("0000" + (f+1)).slice(-4) + ".png";
+    raster.save(file);
+    print(file + " | " + art.strokeCount + " strokes | " + raster.type);
+    level.setFrame(f+1, source);
+}
+level.save("Teddy.pli");

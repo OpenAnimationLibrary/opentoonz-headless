@@ -1,0 +1,40 @@
+name: Render the vector teddy on Windows
+on:
+  push:
+    branches: [testing/teddy-opengl]
+    paths: ['.github/workflows/teddy-check.yml', '.github/teddy/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  render:
+    runs-on: windows-2022
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github/teddy
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51863171324
+          name: toonz_headless-Windows-x64-da92a3f32fea5f0b884e1838b24b4d159d63bfa0
+          path: 'Teddy Test'
+      - name: Test the Windows kit
+        working-directory: 'Teddy Test'
+        shell: pwsh
+        run: |
+          Copy-Item '../.github/teddy/*' . -Recurse -Force
+          $env:QT_QPA_PLATFORM = 'windows'
+          mkdir results
+          cd results
+          & ../toonz_headless.exe --script "../scripts/Teddy.toonzscript"
+          if ($LASTEXITCODE) { throw "Renderer exited with $LASTEXITCODE" }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Teddy-output
+          path: 'Teddy Test/results/'
+          if-no-files-found: warn
+          retention-days: 5
