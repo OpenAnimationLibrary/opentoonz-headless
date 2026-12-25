@@ -9,7 +9,7 @@
 
 namespace TScriptBinding {
 
-class DVAPI Inbetween final : public Wrapper {
+class TOONZ_SCRIPT_BINDING_API Inbetween final : public Wrapper {
   Q_OBJECT
 
   TVectorImageP m_firstImage;

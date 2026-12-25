@@ -11,7 +11,7 @@ namespace TScriptBinding {
 class Stroke;
 class Image;
 
-class DVAPI VectorImage final : public Wrapper {
+class TOONZ_SCRIPT_BINDING_API VectorImage final : public Wrapper {
   Q_OBJECT
 
   TVectorImageP m_vi;
