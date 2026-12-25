@@ -11,14 +11,12 @@
 #include "tenv.h"
 #include "tiio_std.h"
 #include "tnzimage.h"
+#include "tnzsound.h"
 #include "toonz/scriptengine.h"
 
 // FX init functions (from tnzstdfx and colorfx libraries)
-void initStdFx();
-void initColorFx();
-
-// Sound I/O init (from sound library)
-void initSoundIo();
+DV_IMPORT_API void initStdFx();
+DV_IMPORT_API void initColorFx();
 
 //=========================================================
 // JSON-RPC handler that wraps ScriptEngine

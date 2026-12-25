@@ -1,6 +1,7 @@
 name: Windows Build
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - master  # Specify branches where the workflow should run
@@ -10,6 +11,7 @@ on:
       - '!README.md'                              # Exclude README
       - '!doc/**'                                 # Exclude documentation
       - '!**/.github/**'                          # Exclude everything in .github folder
+      - '.github/scripts/headless_smoke_test.py'
       - '.github/workflows/workflow_windows.yml'  # Include Windows workflow file
   pull_request:
     paths:
@@ -18,11 +20,13 @@ on:
       - '!README.md'
       - '!doc/**'
       - '!**/.github/**'
+      - '.github/scripts/headless_smoke_test.py'
       - '.github/workflows/workflow_windows.yml'
 
 jobs:
   Windows:
-    runs-on: windows-2025
+    runs-on: windows-2022
+    timeout-minutes: 60
     env:
       # QT related variable
       QT_PATH: ${{ github.workspace }}\thirdparty\qt\5.15.2_wintab\msvc2019_64  # Path to custom Qt
@@ -102,6 +106,40 @@ jobs:
 
           cmake ..\sources -G "%MSVCVERSION%" -Ax64 -DQT_PATH="%QT_PATH%" -DBOOST_ROOT="%BOOST_ROOT%" -DOpenCV_DIR="%OpenCV_DIR%" -DWITH_WINTAB=Y
         shell: cmd
+
+      - name: Build Windows x64 headless console and compression helpers
+        run: cmake --build toonz/build --config RelWithDebInfo --target toonz_headless lzocompress lzodecompress --parallel 3 -- /v:minimal
+
+      - name: Stage headless runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = New-Item -ItemType Directory -Path headless
+          $bin = 'toonz/build/RelWithDebInfo'
+          Copy-Item "$bin/*.dll","$bin/toonz_headless.exe","$bin/lzocompress.exe","$bin/lzodecompress.exe" $out
+          Copy-Item thirdparty/glut/3.7.6/lib/glut64.dll,thirdparty/glew/glew-1.9.0/bin/64bit/glew32.dll $out
+          Copy-Item thirdparty/libmypaint/dist/64/*.dll $out
+          Copy-Item "$env:OpenCV_DIR/x64/vc16/bin/opencv_world4130.dll" $out
+          $env:PATH = "$env:QT_PATH/bin;$env:PATH"
+          & "$env:QT_PATH/bin/windeployqt.exe" --release --no-compiler-runtime --no-translations "$out/toonz_headless.exe"
+          if ($LASTEXITCODE) { throw 'Qt deployment failed' }
+          New-Item -ItemType Directory -Force -Path "$out/platforms" | Out-Null
+          Copy-Item "$env:QT_PATH/plugins/platforms/qoffscreen.dll" "$out/platforms/"
+          foreach ($file in 'Qt5Script.dll','Qt5Gui.dll','Qt5Core.dll','platforms/qoffscreen.dll') {
+            if (!(Test-Path "$out/$file")) { throw "Missing $file" }
+          }
+
+      - name: Test packaged scripting session on Windows
+        timeout-minutes: 2
+        working-directory: headless
+        run: python ../.github/scripts/headless_smoke_test.py ./toonz_headless.exe
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: toonz_headless-Windows-x64-${{ github.sha }}
+          path: headless/
+          if-no-files-found: error
+          retention-days: 7
 
       # Build Opentoonz using MSBuild
       - name: Build Opentoonz
