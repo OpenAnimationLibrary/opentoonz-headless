@@ -6,7 +6,7 @@
 
 namespace TScriptBinding {
 
-class DVAPI Tracker final : public Wrapper {
+class TOONZ_SCRIPT_BINDING_API Tracker final : public Wrapper {
   Q_OBJECT
 
   class Imp;

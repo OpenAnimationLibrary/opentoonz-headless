@@ -6,7 +6,7 @@
 
 namespace TScriptBinding {
 
-class DVAPI Audio final : public Wrapper {
+class TOONZ_SCRIPT_BINDING_API Audio final : public Wrapper {
   Q_OBJECT
 
 public:

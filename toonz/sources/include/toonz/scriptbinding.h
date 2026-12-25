@@ -28,6 +28,14 @@
 #define DVVAR DV_IMPORT_VAR
 #endif
 
+// Other libraries redefine DVAPI in their headers. Keep the binding classes
+// exported by toonzlib regardless of which headers a wrapper includes.
+#ifdef TOONZLIB_EXPORTS
+#define TOONZ_SCRIPT_BINDING_API DV_EXPORT_API
+#else
+#define TOONZ_SCRIPT_BINDING_API DV_IMPORT_API
+#endif
+
 // Macro for standard wrapper methods
 #define WRAPPER_STD_METHODS(T)                                                 \
   static QScriptValue ctor(QScriptContext *context, QScriptEngine *engine);    \
