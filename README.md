@@ -11,6 +11,8 @@ echo '{"id":1,"method":"eval","params":{"code":"print(1+1)"}}' | toonz_headless
 # → {"jsonrpc":"2.0","id":1,"result":{"ok":true,"output":"2"}}
 ```
 
+An accepted `eval` request returns `result.ok`. Script errors set it to `false` and retain diagnostics and any earlier printed output in `result.output`. Warnings and undefined results are successful. Invalid requests use the separate JSON-RPC `error` field.
+
 State persists across eval calls within a session — variables created in one command are available in the next.
 
 ### What You Can Do
