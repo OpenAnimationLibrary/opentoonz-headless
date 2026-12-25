@@ -130,7 +130,12 @@ jobs:
           Copy-Item thirdparty/libmypaint/dist/64/*.dll $out
           Copy-Item "$env:OpenCV_DIR/x64/vc16/bin/opencv_world4130.dll" $out
           $env:PATH = "$env:QT_PATH/bin;$env:PATH"
-          & "$env:QT_PATH/bin/windeployqt.exe" --release --no-compiler-runtime --no-translations "$out/toonz_headless.exe"
+          # The scripting and multimedia imports live in the project DLLs.
+          $modules = Get-ChildItem "$bin/*.dll" -File
+          & "$env:QT_PATH/bin/windeployqt.exe" --release --no-compiler-runtime --no-translations --dir $out.FullName "$out/toonz_headless.exe" $modules.FullName
+          if (!(Test-Path "$out/Qt5Script.dll")) {
+            Copy-Item "$env:QT_PATH/bin/Qt5Script.dll" $out
+          }
           if ($LASTEXITCODE) { throw 'Qt deployment failed' }
           New-Item -ItemType Directory -Force -Path "$out/platforms" | Out-Null
           Copy-Item "$env:QT_PATH/plugins/platforms/qoffscreen.dll" "$out/platforms/"
