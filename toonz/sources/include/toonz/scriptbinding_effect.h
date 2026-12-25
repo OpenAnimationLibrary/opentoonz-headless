@@ -8,7 +8,7 @@
 
 namespace TScriptBinding {
 
-class DVAPI Effect final : public Wrapper {
+class TOONZ_SCRIPT_BINDING_API Effect final : public Wrapper {
   Q_OBJECT
 
   TFxP m_fx;
