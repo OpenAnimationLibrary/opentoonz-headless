@@ -34,18 +34,245 @@ function spot(id, x, y, r) {
 function arc(id, x, y, cx, cy, endX, endY, r) {
     draw(id, [pt(x,y,r), pt(cx,cy,r), pt(endX,endY,r)]);
 }
-function paint(t) {
+function oval(id, x, y, rx, ry) {
+    // Round caps and a variable-width quadratic give a soft plush silhouette.
+    var a = Math.max(rx,ry), b = Math.min(rx,ry);
+    if (a-b < 0.1) { spot(id,x,y,b); return; }
+    var tip = b*b/a, d = a-tip;
+    var dx = rx > ry ? d : 0, dy = rx > ry ? 0 : d;
+    draw(id, [pt(x-dx,y-dy,tip), pt(x,y,2*b-tip), pt(x+dx,y+dy,tip)]);
+}
+var toast = color(0xba542c), tan = color(0xd77030), gold = color(0xffb75c);
+var rim = color(0xffd989), cream = color(0xfff3d3), peach = color(0xffad85);
+var felt = color(0x933e30), pad = color(0xc8674b), rouge = color(0xfb8763);
+var cocoa = color(0x321725), brown = color(0x74352d), floss = color(0x9c4b2e);
+var gleam = color(0xfffdf2), moon = color(0xffd46c), dust = color(0xd8baff);
+var dusk = color(0x2b194b), violet = color(0x492c75), lilac = color(0x8055af);
+var mist = color(0x563885), shadow = color(0x150f2b);
+var plum = color(0x452062), grape = color(0x7234a5), silk = color(0x9956d4);
+var rose = color(0xff5775), berry = color(0xb72b52);
+var sin = Math.sin, cos = Math.cos;
+
+function sparkle(x,y,s,id) {
+    var w = s*0.27;
+    draw(id,[pt(x,y-s,0.7),pt(x,y,w*1.8),pt(x,y+s,0.7)]);
+    draw(id,[pt(x-s*0.72,y,0.7),pt(x,y,w*1.8),pt(x+s*0.72,y,0.7)]);
+    spot(gleam,x,y,w*0.56);
+}
+function skyScene(t) {
     origin(0,0,0);
-    bar(night, -250,0,250,0,420);
-    spot(sky, 0,0,320);
-    spot(ink, -116,192,64);
-    spot(ink, 116,192,64);
-    bar(fur, -26,81,26,81,142);
-    spot(ink, -72,91,17); spot(ink,72,91,17);
-    bar(vanilla, -26,31,26,31,40);
-    arc(ink, -20,42,0,13,20,42,4);
-    arc(ink,-200,-160,-40,-30,152,-130,46);
-    draw(fur,[pt(-175,-170,35),pt(-36,-40,24),pt(150,-138,42)]);
+    bar(night,-270,0,270,0,420);
+    spot(dusk,0,8,338);
+    spot(mist,0,8,313);
+    spot(sky,0,8,310);
+    spot(violet,0,-11,285);
+    spot(mist,0,-45,247);
+    // Fixed stars sit behind the moving figure. Only their light pulses.
+    var stars = [[-280,154,18],[-194,286,10],[49,326,14],[243,199,21],
+                 [288,-88,12],[-280,-92,11],[-217,21,17],[310,126,7],
+                 [-92,326,6],[217,-174,8]];
+    for (var i=0; i<stars.length; i++) {
+        var star = stars[i];
+        sparkle(star[0],star[1],star[2]*(1+0.19*sin(2*t+i*2)),i%3===1?dust:moon);
+    }
+    var dots = [[-320,37],[-206,-92],[-248,193],[-255,62],[-321,-62],
+                [164,287],[298,185],[213,161],[315,-63],[241,-135],
+                [15,290],[-249,-139],[-166,301],[284,146],[-282,239],[267,242]];
+    for (var j=0; j<dots.length; j++)
+        spot(j%3===0?lilac:dust,dots[j][0],dots[j][1],(j%3)+1.6);
+    oval(dusk,0,-273,277,42);
+    oval(shadow,-9,-267,229,28);
+}
+
+// A padded paw with one broad pad and three little toes.
+function pads(scale) {
+    var k = scale;
+    oval(felt,0,-9*k,24*k,19*k);
+    oval(pad,0,-8*k,22*k,16*k);
+    arc(rouge,-14*k,-6*k,-11*k,0,-5*k,1*k,2.6*k);
+    for (var i=-1; i<=1; i++) {
+        var x = 23*k*i, y = (24-8*i*i)*k;
+        oval(felt,x,y,7.8*k,9.8*k);
+        oval(pad,x,y+1.5*k,6.3*k,7.6*k);
+    }
+}
+function foot(side, t) {
+    origin(-19+side*125,-202,side*(-0.33+0.025*sin(t-0.5)));
+    oval(ink,0,0,74,88);
+    oval(toast,0,0,66,80);
+    oval(fur,-2,6,64,74);
+    arc(gold,-41,46,-27,68,-6,68,5);
+    oval(floss,0,-5,50,63);
+    oval(rim,0,-3,46,59);
+    oval(vanilla,0,0,45,55);
+    pads(1.21);
+    // Contrasting thread on the edge of each sole.
+    for(var i=0;i<5;i++) {
+        var a=0.53+i*0.5;
+        bar(felt,47*cos(a),-4-60*sin(a),53*cos(a),-4-67*sin(a),1.7);
+    }
+}
+function wave(t, lean, lift) {
+    // The paw follows the elbow, and the wrist trails it on each reversal.
+    var beat = 2*t + 0.25*sin(t);
+    var ex = 184+lean+6*cos(beat-0.6), ey = -35+lift+7*sin(beat-0.6);
+    var angle = 1.08+0.34*sin(beat)+0.09*sin(t);
+    var px = ex+105*cos(angle), py = ey+105*sin(angle);
+    origin(0,0,0);
+    var sx = 64+lean, sy = -60+lift;
+    arc(ink,sx,sy,ex,ey-20,px,py,51);
+    arc(toast,sx,sy,ex,ey-20,px,py,43);
+    arc(fur,sx,sy+5,ex-2,ey-12,px-3,py+3,37);
+    origin(px,py,angle-1.46-0.23*cos(beat));
+    oval(ink,0,0,53,58);
+    oval(tan,0,0,46,51);
+    oval(fur,-1,4,44,47);
+    arc(gold,-26,32,-14,45,3,42,4);
+    pads(1);
+    // Two little motion lines lift away on the outside of the gesture.
+    if (cos(beat) < 0.2) {
+        var dist = 5*(0.2-cos(beat));
+        arc(moon,58,37+dist,66,22+dist,67,8+dist,2.6);
+        arc(moon,72,43+dist,78,33+dist,79,23+dist,2.2);
+    }
+}
+function body(t, lean, lift) {
+    origin(-19+lean*0.48,-135+lift*0.5,0.04*sin(t));
+    oval(ink,0,0,136,145+lift*0.5);
+    oval(toast,0,0,128,137+lift*0.5);
+    oval(tan,-3,11,124,124+lift*0.5);
+    oval(fur,-5,23,120,112+lift*0.5);
+    oval(toast,4,-6,90,104);
+    oval(rim,4,-4,87,99);
+    oval(vanilla,5,3,85,91);
+    // Heart appliqué on the tummy.
+    var hx=9, hy=-23;
+    bar(berry,hx-14,hy+12,hx,hy-6,14);
+    bar(berry,hx+14,hy+12,hx,hy-6,14);
+    bar(rose,hx-14,hy+15,hx,hy-3,12);
+    bar(rose,hx+14,hy+15,hx,hy-3,12);
+    arc(peach,hx-21,hy+15,hx-20,hy+21,hx-14,hy+21,2.7);
+    for (var i=0;i<3;i++)
+        bar(tan,5,-63-13*i,5,-57-13*i,1.65);
+
+    // Resting arm curls toward the belly, behind the left foot.
+    var y = -124 + lift*0.8 + 3*sin(t+0.6);
+    origin(lean-19,0,0);
+    arc(ink,-82,-49+lift,-167,-112,-91,y,51);
+    arc(toast,-82,-49+lift,-167,-112,-91,y,44);
+    arc(fur,-83,-46+lift,-163,-102,-91,y+6,39);
+    oval(ink,-81,y,57,48);
+    oval(tan,-81,y,50,41);
+    oval(fur,-83,y+5,47,36);
+    arc(gold,-119,y+16,-114,y+23,-104,y+25,4);
+    arc(floss,-55,y-21,-50,y-15,-45,y-14,2.5);
+    arc(floss,-69,y-28,-64,y-20,-59,y-20,2.5);
+}
+
+function scarf(t, lean, lift) {
+    origin(-19+lean,-30+lift,0.05*sin(t+0.2));
+    // The end of the knitted scarf lags behind the torso.
+    var wind = 13*sin(t-0.9)+6*sin(2*t-0.5);
+    var x = 89+wind, y = -105+0.35*wind;
+    for (var i=-2;i<=2;i++)
+        bar(i%2?grape:silk,x+i*9,y-13,x+4+i*10,y-33+2*i,3.6);
+    arc(cocoa,55,6,61,-66,x,y,31);
+    arc(plum,55,6,61,-66,x,y,25);
+    arc(grape,55,6,60,-67,x-2,y+5,22);
+    bar(silk,x-22,y+1,x+15,y+14,4);
+    bar(dust,x-20,y-8,x+17,y+5,2.2);
+    arc(cocoa,-91,14,-12,-50,89,13,33);
+    arc(plum,-91,14,-12,-50,89,13,27);
+    arc(grape,-92,17,-12,-41,89,16,23);
+    arc(silk,-93,7,-38,-30,13,-21,4.3);
+    arc(dust,-90,-4,-69,-17,-49,-20,2.3);
+    // Round gold scarf pin and sewing holes.
+    spot(cocoa,60,-20,23);
+    spot(toast,60,-20,18);
+    spot(moon,60,-18,16);
+    arc(cream,49,-15,52,-8,59,-7,2.2);
+    spot(felt,56,-20,2.8); spot(felt,65,-18,2.8);
+}
+
+function ear(side) {
+    var x=126*side, y=108;
+    spot(ink,x,y,66);
+    spot(toast,x,y,58);
+    spot(fur,x-2,y+4,54);
+    arc(gold,x-32,y+35,x-19,y+49,x-3,y+48,4.7);
+    spot(felt,x-side*2,y-3,37);
+    spot(pad,x-side*2,y-7,33);
+    spot(peach,x-side*3,y-11,27);
+}
+function eye(side, open) {
+    var x=side*77, y=1;
+    arc(brown,x-side*12,y+41,x,y+51,x+side*13,y+45,3.8);
+    oval(rouge,x+side*26,y-32,23,11);
+    for (var i=0;i<3;i++) {
+        var a=x+side*26+(i-1)*9;
+        bar(peach,a-2,y-35,a+1,y-29,1.8);
+    }
+    if (open < 0.18) {
+        arc(cocoa,x-16,y-4,x,y+11,x+16,y-4,4.2);
+        return;
+    }
+    oval(tan,x,y-2,20,23*open);
+    oval(cocoa,x,y,18,21*open);
+    oval(brown,x+1,y-9*open,10,7*open);
+    oval(gleam,x-6,y+7*open,6,6*open);
+    spot(vanilla,x+6,y-6*open,2.5*open);
+}
+function head(t, lean, lift) {
+    var tilt=0.09+0.10*sin(t+0.35)+0.032*sin(2*t-0.9);
+    origin(-26+lean-43*tilt,111+lift+3*sin(2*t-0.4),tilt);
+    ear(-1); ear(1);
+    // Head silhouette, shadow under the chin, and a lighter crown.
+    oval(ink,0,0,181,150);
+    oval(toast,0,0,173,142);
+    oval(tan,-2,6,171,136);
+    oval(fur,-5,13,166,129);
+    arc(gold,-130,68,-98,119,-29,125,6);
+    bar(gold,-11,127,1,127,5.2);
+    arc(rim,-107,99,-95,109,-85,112,2.5);
+    // An offset seam, with a pair of crossed stitches.
+    for (var j=0; j<6; j++) {
+        var h = 127-14*j;
+        var x = 20+(127-h)*0.16;
+        bar(floss,x,h,x+1,h-6,1.55);
+    }
+    bar(floss,26,49,36,40,1.9);
+    bar(floss,25,40,36,50,1.9);
+
+    var blink = Math.max(0,cos(t-4.19));
+    var open = 1-Math.pow(blink,39);
+    eye(-1,open); eye(1,open);
+    oval(tan,0,-57,77,59);
+    oval(rim,0,-54,75,57);
+    oval(vanilla,0,-51,73,54);
+    oval(cream,-4,-43,66,44);
+    // Embroidered smile and a soft triangular nose.
+    arc(ink,-33,-54,-18,-77,0,-56,3.6);
+    arc(ink,0,-56,18,-77,33,-54,3.6);
+    bar(ink,0,-56,0,-35,3.8);
+    oval(cocoa,0,-26,27,16);
+    bar(cocoa,-12,-29,0,-37,11);
+    bar(cocoa,12,-29,0,-37,11);
+    oval(brown,-1,-23,20,10);
+    arc(peach,-13,-23,-10,-18,-4,-19,2.5);
+    for(var side=-1;side<=1;side+=2) {
+        spot(tan,side*42,-40,2.5); spot(tan,side*50,-50,2.1);
+        spot(tan,side*53,-36,1.7);
+    }
+}
+
+function paint(t) {
+    var lean = -10*sin(t), lift = 5*cos(2*t-0.6)+5*sin(t);
+    skyScene(t);
+    wave(t,lean,lift);
+    body(t,lean,lift);
+    foot(-1,t); foot(1,t);
+    scarf(t,lean,lift);
+    head(t,lean,lift);
 }
 
 var camera = new Rasterizer();
@@ -54,7 +281,7 @@ camera.antialiasing = true;
 camera.xres = camera.yres = size;
 camera.dpi = 53.33333; // Stage::inch, one drawing unit per pixel
 var level = new Level();
-for (var f = 0; f < 2; f++) {
+for (var f = 0; f < frames; f++) {
     art = new VectorImage();
     art.setPalette(palette);
     paint(f * 2 * Math.PI / frames);
@@ -69,4 +296,4 @@ for (var f = 0; f < 2; f++) {
     print(file + " | " + art.strokeCount + " strokes | " + raster.type);
     level.setFrame(f+1, source);
 }
-level.save("Teddy.pli");
+level.save("vector/Teddy.pli");

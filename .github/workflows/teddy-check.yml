@@ -26,11 +26,9 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item '../.github/teddy/*' . -Recurse -Force
-          $env:QT_QPA_PLATFORM = 'windows'
-          mkdir results
-          cd results
-          & ../toonz_headless.exe --script "../scripts/Teddy.toonzscript"
-          if ($LASTEXITCODE) { throw "Renderer exited with $LASTEXITCODE" }
+          $env:OT_HEADLESS_ALLOW_LEGACY = '1'
+          ./Render-Teddy.cmd
+          if ($LASTEXITCODE) { throw "Teddy test failed" }
       - uses: actions/upload-artifact@v6
         if: always()
         with:
