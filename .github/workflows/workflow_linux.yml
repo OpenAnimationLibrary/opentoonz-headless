@@ -1,22 +1,34 @@
 name: Linux Build
 
+# Qt 6 uses a separate engine checkout and test job.
 on:
+  workflow_dispatch:
   push:
+    branches: [master]
+    tags: ['v*']
     paths:
-      - '**/*'                   # Include all files in the repository
-      - '!appveyor.yml'          # Ignore changes in AppVeyor
-      - '!README.md'             # Exclude README
-      - '!doc/**'                # Exclude documentation
-      - '!**/.github/**'         # Exclude everything in .github folder
-      - '.github/workflows/workflow_linux.yml'  # Include Linux workflow file
+      - '**/*'
+      - '!appveyor.yml'
+      - '!README.md'
+      - '!doc/**'
+      - '!toonz/sources/toonz_headless/**'
+      - '!qt6/**'
+      - '!.github/**'
+      - '.github/workflows/workflow_linux.yml'
   pull_request:
     paths:
       - '**/*'
       - '!appveyor.yml'
       - '!README.md'
       - '!doc/**'
-      - '!**/.github/**'
+      - '!toonz/sources/toonz_headless/**'
+      - '!qt6/**'
+      - '!.github/**'
       - '.github/workflows/workflow_linux.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   Ubuntu:
@@ -67,7 +79,9 @@ jobs:
         cmake ../sources -G Ninja -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DCMAKE_C_COMPILER=${{ matrix.cc }} -DWITH_TRANSLATION=OFF
         ninja
 
+    # AppStream checks remote URLs. Package on master, tags or manual runs.
     - name: Create Artifact
+      if: github.event_name != 'pull_request'
       run: |
         cd toonz/build
         sudo ninja install
@@ -109,6 +123,7 @@ jobs:
         tar zcf ${ARTIFACT_NAME}.tar.gz ${ARTIFACT_NAME}
 
     - uses: actions/upload-artifact@v6
+      if: github.event_name != 'pull_request'
       with:
         name: Opentoonz-${{ runner.os }}-${{ matrix.compiler }}-${{ github.sha }}
         path: toonz/build/Opentoonz-${{ runner.os }}-${{ matrix.compiler }}-${{ github.sha }}.tar.gz

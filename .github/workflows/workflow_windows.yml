@@ -1,24 +1,32 @@
 name: Windows Build
 
+# Qt 6 uses a separate engine checkout and test job.
 on:
+  workflow_dispatch:
   push:
-    branches:
-      - master  # Specify branches where the workflow should run
+    branches: [master]
+    tags: ['v*']
     paths:
-      - '**/*'                                    # Include all files in the repository
-      - '!appveyor.yml'                           # Ignore changes in AppVeyor
-      - '!README.md'                              # Exclude README
-      - '!doc/**'                                 # Exclude documentation
-      - '!**/.github/**'                          # Exclude everything in .github folder
-      - '.github/workflows/workflow_windows.yml'  # Include Windows workflow file
+      - '**/*'
+      - '!appveyor.yml'
+      - '!README.md'
+      - '!doc/**'
+      - '!qt6/**'
+      - '!.github/**'
+      - '.github/workflows/workflow_windows.yml'
   pull_request:
     paths:
       - '**/*'
       - '!appveyor.yml'
       - '!README.md'
       - '!doc/**'
-      - '!**/.github/**'
+      - '!qt6/**'
+      - '!.github/**'
       - '.github/workflows/workflow_windows.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   Windows:

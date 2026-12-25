@@ -4,23 +4,55 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
   cancel-in-progress: ${{ github.head_ref != '' }}
 
+# The desktop package is also available on demand for shared C++ changes.
 on:
+  workflow_dispatch:
   push:
+    branches: [master]
+    tags: ['v*']
     paths:
-      - '**/*'                                  # Include all files in the repository
-      - '!appveyor.yml'                         # Ignore changes in AppVeyor
-      - '!README.md'                            # Exclude README
-      - '!doc/**'                               # Exclude documentation
-      - '!**/.github/**'                        # Exclude everything in .github folder
-      - '.github/workflows/workflow_macos.yml'  # Include MacOs workflow file
+      - '**/*.m'
+      - '**/*.mm'
+      - '**/*.metal'
+      - '**/*.xcodeproj/**'
+      - '**/*.xcconfig'
+      - '**/*.plist'
+      - '**/*.entitlements'
+      - '**/*.icns'
+      - '**/*.dmg'
+      - '**/mac/**'
+      - '**/macos/**'
+      - '**/osx/**'
+      - '**/darwin/**'
+      - '**/macx/**'
+      - '**/*_mac.*'
+      - '**/*_macos.*'
+      - '**/*_osx.*'
+      - '**/*Mac.*'
+      - 'ci-scripts/osx/**'
+      - '!qt6/**'
   pull_request:
     paths:
-      - '**/*'
-      - '!appveyor.yml'
-      - '!README.md'
-      - '!doc/**'
-      - '!**/.github/**'
-      - '.github/workflows/workflow_macos.yml'
+      - '**/*.m'
+      - '**/*.mm'
+      - '**/*.metal'
+      - '**/*.xcodeproj/**'
+      - '**/*.xcconfig'
+      - '**/*.plist'
+      - '**/*.entitlements'
+      - '**/*.icns'
+      - '**/*.dmg'
+      - '**/mac/**'
+      - '**/macos/**'
+      - '**/osx/**'
+      - '**/darwin/**'
+      - '**/macx/**'
+      - '**/*_mac.*'
+      - '**/*_macos.*'
+      - '**/*_osx.*'
+      - '**/*Mac.*'
+      - 'ci-scripts/osx/**'
+      - '!qt6/**'
 
 jobs:
   macOS:
@@ -68,8 +100,8 @@ jobs:
             echo "$pkg took $((SECONDS - start))s"
           done
 
-          # An unavailable compiler cache must not prevent a normal build.
-          if command -v ccache >/dev/null || install_package ccache; then
+          # Use a preinstalled cache only. Homebrew may otherwise build LLVM from source.
+          if command -v ccache >/dev/null; then
             echo "launcher=ccache" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::Building without ccache"

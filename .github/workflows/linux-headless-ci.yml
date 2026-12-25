@@ -2,13 +2,14 @@ name: Linux Headless CI
 
 on:
   pull_request:
-    branches: [master]
     paths:
       - ".github/workflows/linux-headless-ci.yml"
       - ".github/scripts/headless_smoke_test.py"
       - "toonz/sources/toonz_headless/**"
-      - "toonz/sources/include/toonz/scriptbinding_*.h"
-      - "toonz/sources/toonzlib/scriptbinding_*.cpp"
+      - "toonz/sources/include/toonz/scriptbinding*.h"
+      - "toonz/sources/toonzlib/scriptbinding*.cpp"
+      - "toonz/sources/include/toonz/scriptengine.h"
+      - "toonz/sources/toonzlib/scriptengine.cpp"
       - "toonz/sources/CMakeLists.txt"
       - "toonz/sources/**/CMakeLists.txt"
   push:
@@ -17,8 +18,10 @@ on:
       - ".github/workflows/linux-headless-ci.yml"
       - ".github/scripts/headless_smoke_test.py"
       - "toonz/sources/toonz_headless/**"
-      - "toonz/sources/include/toonz/scriptbinding_*.h"
-      - "toonz/sources/toonzlib/scriptbinding_*.cpp"
+      - "toonz/sources/include/toonz/scriptbinding*.h"
+      - "toonz/sources/toonzlib/scriptbinding*.cpp"
+      - "toonz/sources/include/toonz/scriptengine.h"
+      - "toonz/sources/toonzlib/scriptengine.cpp"
       - "toonz/sources/CMakeLists.txt"
       - "toonz/sources/**/CMakeLists.txt"
   workflow_dispatch:
@@ -85,6 +88,7 @@ jobs:
         run: cmake --build "$BUILD_DIR" --target toonz_headless --parallel "$(nproc)"
 
       - name: Run JSON-RPC smoke test
+        timeout-minutes: 2
         run: python3 .github/scripts/headless_smoke_test.py "$BUILD_DIR/bin/toonz_headless"
 
       - name: Show compiler cache statistics
