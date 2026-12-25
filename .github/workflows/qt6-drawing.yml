@@ -2,7 +2,7 @@ name: Qt 6 drawing scripts
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['qt6/**', '.github/workflows/qt6-drawing.yml']
+    paths: ['qt6/**', '!qt6/**/*.md', '.github/workflows/qt6-drawing.yml']
 permissions:
   contents: read
 concurrency:

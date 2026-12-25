@@ -11,7 +11,7 @@ class PlasticSkeletonDeformation;
 
 namespace TScriptBinding {
 
-class DVAPI PlasticRig final : public Wrapper {
+class TOONZ_SCRIPT_BINDING_API PlasticRig final : public Wrapper {
   Q_OBJECT
 
   PlasticSkeleton *m_skeleton;

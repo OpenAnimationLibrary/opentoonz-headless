@@ -1,0 +1,50 @@
+// Run in a fresh script session. No files or project settings are changed.
+(function (root) {
+  var shared = ["Image","Level","Scene","Transform","ImageBuilder","OutlineVectorizer","CenterlineVectorizer","Rasterizer","ToonzRasterConverter","FilePath","Renderer"];
+  var extended = ["Stroke","VectorImage","RasterCanvas","Palette","StageObject","Inbetween","PlasticRig","Effect","Cleanupper","Tracker","Audio"];
+  function missing(names) {
+    var absent = [];
+    for (var i = 0; i < names.length; ++i)
+      if (typeof root[names[i]] !== "function") absent.push(names[i]);
+    return absent;
+  }
+  function check(name, fn) {
+    try {
+      if (!fn()) throw new Error("unexpected result");
+      print("PASS " + name);
+    } catch (err) {
+      print("FAIL " + name + " " + String(err));
+    }
+  }
+  var absent = missing(shared);
+  print("Missing shared constructors " + (absent.join(", ") || "none"));
+  print("Missing extensions " + (missing(extended).join(", ") || "none"));
+  check("shared constructors", function () { return !absent.length; });
+  check("Image identity", function () { return new Image() instanceof Image; });
+  check("vectorizer property", function () {
+    var v = new OutlineVectorizer();
+    v.accuracy = 7;
+    return v.accuracy === 7;
+  });
+  check("transform chaining", function () {
+    var t = new Transform().translate(1, 2).scale(2);
+    return t instanceof Transform;
+  });
+  if (missing(["Palette", "Stroke", "VectorImage"]).length) {
+    print("SKIP vector drawing");
+    return;
+  }
+  check("vector drawing", function () {
+    var p = new Palette();
+    p.addPage("ink");
+    var ink = p.addColor(40, 40, 40, 255);
+    var s = new Stroke();
+    s.addPoints([[0, 0, 2], [10, 10, 2], [20, 0, 2]]);
+    s.build();
+    s.setStyle(ink);
+    var v = new VectorImage();
+    v.setPalette(p);
+    v.addStroke(s);
+    return v.strokeCount === 1 && v.toImage() instanceof Image;
+  });
+})(this);
