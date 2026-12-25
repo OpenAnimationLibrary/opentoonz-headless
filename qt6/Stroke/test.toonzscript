@@ -1,0 +1,14 @@
+(function () {
+  var s = new Stroke(), errors = 0;
+  try { s.build(); } catch (e) { ++errors; }
+  try { s.addPoints([[1, 2], [3]]); } catch (e) { ++errors; }
+  if (s.pointCount !== 0) throw Error("partial batch");
+  s.addPoint(0, 0).addPoints([[5, 0, 2], [10, 0]]);
+  if (s.pointCount !== 3 || s.getPoint(2)[2] !== 1) throw Error("point data");
+  if (s.setStyle(2).build() !== s || s.style !== 2 || s.length <= 0)
+    throw Error("build");
+  try { s.addPoint(20, 0); } catch (e) { ++errors; }
+  try { s.getPoint(s.pointCount); } catch (e) { ++errors; }
+  s.style = 1;
+  return errors === 4 && s.style === 1 && s.build() === s;
+})();
