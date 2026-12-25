@@ -1,0 +1,115 @@
+name: Qt 6 drawing scripts
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['qt6/**', '.github/workflows/qt6-drawing.yml']
+permissions:
+  contents: read
+concurrency:
+  group: qt6-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: engine
+    env:
+      # Visual Studio related variables
+      MSVCVERSION: "Visual Studio 17 2022"  # Visual Studio version
+
+      # Boost-related variables
+      BOOST_TOOLSET: "14.3"                 # Boost MSVC Toolset version
+      BOOST_VERSION: "1.87.0"               # Boost version
+      BOOST_ROOT: C:\local\boost_1_87_0     # Path to Boost library root
+
+      # OpenCV-related variables
+      OPENCV_VERSION: "4.13.0"              # OpenCV version
+      OpenCV_DIR: C:\tools\opencv\build     # Path to OpenCV
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          lfs: false
+
+      - uses: actions/checkout@v6
+        with:
+          repository: OpenAnimationLibrary/otqt6
+          ref: 76a361e17893dcf508a911dbf3dc4678c49d624b
+          path: engine
+          persist-credentials: false
+          lfs: false
+      - name: Register drawing scripts in the pinned OTQt6 checkout
+        run: python ../qt6/stage.py .
+
+      # Cache OpenCV and Boost libraries
+      - name: Cache OpenCV and Boost
+        id: cache-deps
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            C:\tools\opencv
+            ${{ env.BOOST_ROOT }}
+          key: ${{ runner.os }}-opencv-boost-${{ env.OPENCV_VERSION }}-boost-${{ env.BOOST_VERSION }}
+      # Install OpenCV and Boost if the cache is missing
+      - name: Install OpenCV and Boost if cache is missing
+        if: steps.cache-deps.outputs.cache-hit != 'true'
+        run: |
+          @echo on
+          choco install opencv --version=${{ env.OPENCV_VERSION }} -y || exit /b 1
+          choco install boost-msvc-${{ env.BOOST_TOOLSET }} --version=${{ env.BOOST_VERSION }} -y || exit /b 1
+        shell: cmd
+
+      - name: Cache installed dependencies before compilation
+        if: steps.cache-deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            C:\tools\opencv
+            ${{ env.BOOST_ROOT }}
+          key: ${{ steps.cache-deps.outputs.cache-primary-key }}
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_msvc2022_64
+          modules: 'qt5compat qtmultimedia qtserialport'
+          cache: true
+
+      - name: Install third-party prebuilt libs (LFS workaround)
+        run: |
+          @echo on
+          curl -fsSL -o thirdparty-libs.zip https://github.com/andeon/opentoonz-thirdparty-libs/releases/download/prebuilt-libs-v1/thirdparty-libs.zip
+          7z x -y thirdparty-libs.zip
+        shell: cmd
+
+      # Add msbuild to PATH for build process
+      - name: Add msbuild to PATH
+        uses: microsoft/setup-msbuild@v3
+
+      # CMake configuration step
+      - name: CMake configuration
+        run: |
+          @echo on
+          cd thirdparty
+          copy /Y tiff-4.0.3\libtiff\tif_config.vc.h tiff-4.0.3\libtiff\tif_config.h
+          copy /Y tiff-4.0.3\libtiff\tiffconf.vc.h tiff-4.0.3\libtiff\tiffconf.h
+          copy /Y libpng-1.6.21\scripts\pnglibconf.h.prebuilt libpng-1.6.21\pnglibconf.h
+
+          cd ..
+          cmake -S toonz/sources -B toonz/build -G "%MSVCVERSION%" -T v143 -A x64 -DQT_PATH="%QT_ROOT_DIR%" -DBOOST_ROOT="%BOOST_ROOT%" -DOpenCV_DIR="%OpenCV_DIR%"
+        shell: cmd
+      - name: Build the Qt 6 script engine tests
+        run: cmake --build toonz/build --config Release --target scriptengine_test --parallel 3 -- /v:minimal
+      - name: Run drawing and existing engine tests
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          $dest = 'toonz/build/Release'
+          Copy-Item thirdparty/glut/3.7.6/lib/glut64.dll, thirdparty/glew/glew-1.9.0/bin/64bit/glew32.dll $dest
+          Copy-Item thirdparty/libmypaint/dist/64/*.dll $dest
+          Copy-Item "$env:OpenCV_DIR/x64/vc16/bin/opencv_world4130.dll" $dest
+          $env:PATH = "$env:QT_ROOT_DIR/bin;$env:PATH"
+          & "$dest/scriptengine_test.exe"
+          if ($LASTEXITCODE) { throw "Script tests failed ($LASTEXITCODE)" }
