@@ -30,6 +30,7 @@ on:
       - '**/*_osx.*'
       - '**/*Mac.*'
       - 'ci-scripts/osx/**'
+      - '!.github/**'
       - '!qt6/**'
   pull_request:
     paths:
@@ -52,6 +53,7 @@ on:
       - '**/*_osx.*'
       - '**/*Mac.*'
       - 'ci-scripts/osx/**'
+      - '!.github/**'
       - '!qt6/**'
 
 jobs:
