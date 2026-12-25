@@ -8,7 +8,7 @@
 
 namespace TScriptBinding {
 
-class DVAPI Stroke final : public Wrapper {
+class TOONZ_SCRIPT_BINDING_API Stroke final : public Wrapper {
   Q_OBJECT
 
   std::vector<TThickPoint> m_points;

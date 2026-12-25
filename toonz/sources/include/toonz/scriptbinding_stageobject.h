@@ -8,7 +8,7 @@
 
 namespace TScriptBinding {
 
-class DVAPI StageObject final : public Wrapper {
+class TOONZ_SCRIPT_BINDING_API StageObject final : public Wrapper {
   Q_OBJECT
 
   TStageObject *m_obj;           // Not owned — belongs to TXsheet's stage object tree

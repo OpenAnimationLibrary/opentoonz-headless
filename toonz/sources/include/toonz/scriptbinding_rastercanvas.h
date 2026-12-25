@@ -13,7 +13,7 @@ namespace TScriptBinding {
 
 class Palette;
 
-class DVAPI RasterCanvas final : public Wrapper {
+class TOONZ_SCRIPT_BINDING_API RasterCanvas final : public Wrapper {
   Q_OBJECT
 
   TRasterCM32P m_raster;

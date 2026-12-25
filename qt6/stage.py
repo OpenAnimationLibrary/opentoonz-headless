@@ -20,6 +20,28 @@ def insert(path, anchor, block):
 if "QJSEngine" not in changes[host] or "qt6_wrap_cpp" not in changes[cmake]:
     raise SystemExit("Expected a clean OTQt6 source tree")
 
+# The pinned build exports ScriptEngine from both the DLL and its test
+# consumer on MSVC. Only toonzlib should define its staticMetaObject.
+exports = "add_definitions(\n    -DTOONZLIB_EXPORTS\n)"
+if changes[cmake].count(exports) == 1:
+    changes[cmake] = changes[cmake].replace(
+        exports, "target_compile_definitions(toonzlib PRIVATE TOONZLIB_EXPORTS)"
+    )
+
+# TFilePath emits native separators. Keep exact comparisons for the full
+# filenames, diagnostic text and line number in the pinned suite.
+for prefix, expression in [
+    ("", r'"\"/tmp/a.tif\""'),
+    ('"at line 3 of " + ', "badPath"),
+    ('"can\'t read file " + ', "missing"),
+]:
+    anchor = prefix + expression + ");"
+    if changes[test].count(anchor) != 1:
+        raise SystemExit(f"Expected one path assertion for {expression}")
+    changes[test] = changes[test].replace(
+        anchor, f"{prefix}QDir::toNativeSeparators({expression}));"
+    )
+
 for folder in sorted(root.iterdir()):
     if not folder.is_dir() or not (folder / "test.toonzscript").exists():
         continue
@@ -39,6 +61,7 @@ for folder in sorted(root.iterdir()):
            f'      classInfo<{name}>("{name}"),')
     script = (folder / "test.toonzscript").read_text(encoding="utf-8")
     insert(test, "    testBindings(console);",
+           f'    std::cout << "Testing {name}" << std::endl;\n'
            f'    expect(console, R"OTJS({script})OTJS", ScriptEngine::EvaluationResult, "true");')
     print("Staging", name)
 
