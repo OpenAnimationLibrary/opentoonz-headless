@@ -1,0 +1,15 @@
+(function () {
+  var p = new Palette();
+  var pages = p.pageCount, count = p.styleCount;
+  if (p.addPage("Ink") !== p || p.pageCount !== pages + 1) throw Error("page");
+  var ink = p.addColor(68, 24, 92);
+  if (p.styleCount !== count + 1 || p.getStyleColor(ink).a !== 255)
+    throw Error("addColor");
+  if (p.setStyleColor(ink, 72, 30, 100, 128) !== p) throw Error("chaining");
+  var c = p.getStyleColor(ink);
+  if (c.r !== 72 || c.g !== 30 || c.b !== 100 || c.a !== 128) throw Error("RGBA");
+  var errors = 0;
+  try { p.getStyleColor(-1); } catch (e) { ++errors; }
+  try { p.addColor(256, 0, 0); } catch (e) { ++errors; }
+  return errors === 2 && p.styleCount === count + 1;
+})();
