@@ -150,10 +150,54 @@ jobs:
             if (!(Test-Path "$out/$file")) { throw "Missing $file" }
           }
 
+      - name: Add script launcher, examples and notices
+        shell: pwsh
+        run: |
+          $kit = 'toonz/sources/toonz_headless/test-kit'
+          Copy-Item "$kit/Run-Tests.cmd","$kit/START-HERE.md",LICENSE.txt,HEADLESS_API.md headless/
+          Copy-Item "$kit/examples" headless/examples -Recurse
+          Copy-Item stuff/doc/LICENSE headless/licenses -Recurse
+
       - name: Test packaged scripting session on Windows
         timeout-minutes: 2
         working-directory: headless
         run: python ../.github/scripts/headless_smoke_test.py ./toonz_headless.exe
+
+      - name: Verify script files and the Windows launcher
+        shell: pwsh
+        timeout-minutes: 4
+        working-directory: headless
+        run: |
+          python ../toonz/sources/toonz_headless/test-kit/check_files.py ./toonz_headless.exe ./examples
+          if ($LASTEXITCODE) { throw 'File mode failed' }
+          ./Run-Tests.cmd
+          if ($LASTEXITCODE) { throw 'Launcher failed' }
+          if (!(Test-Path results/SpacingChart.png)) { throw 'No chart from launcher' }
+          $passed = @(Select-String -Path results/test-log.txt -Pattern '^PASS$')
+          if ($passed.Count -ne (Get-ChildItem examples/*.toonzscript).Count) {
+            throw 'Launcher did not report every example'
+          }
+          Add-Type -AssemblyName System.Drawing
+          $image = [System.Drawing.Bitmap]::new((Resolve-Path results/SpacingChart.png).Path)
+          try {
+            if ($image.GetPixel(5,5).ToArgb() -ne [System.Drawing.Color]::FromArgb(255,28,15,48).ToArgb()) {
+              throw 'Unexpected chart background'
+            }
+            $colors = 0
+            for ($y=0; $y -lt $image.Height; $y++) {
+              $pixel = $image.GetPixel(400,$y)
+              if ($pixel.R -eq 255 -and $pixel.G -eq 177 -and $pixel.B -eq 64) { $colors++ }
+            }
+            if ($colors -eq 0) { throw 'Missing gold ball at the apex' }
+          } finally { $image.Dispose() }
+          Move-Item results reference
+          ./Run-Tests.cmd "./examples/01-Palette.toonzscript"
+          if ($LASTEXITCODE) { throw 'Single file launcher failed' }
+          if (@(Select-String -Path results/test-log.txt -Pattern '^PASS$').Count -ne 1) {
+            throw 'Expected just one example'
+          }
+          Remove-Item results/test-log.txt
+          Remove-Item results
 
       - uses: actions/upload-artifact@v6
         with:
