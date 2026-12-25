@@ -196,8 +196,8 @@ jobs:
           if (@(Select-String -Path results/test-log.txt -Pattern '^PASS$').Count -ne 1) {
             throw 'Expected just one example'
           }
-          Remove-Item results/test-log.txt
-          Remove-Item results
+          # Keep single-file evidence separate from the four-script reference run.
+          Move-Item -LiteralPath results -Destination reference/single-file
 
       - uses: actions/upload-artifact@v6
         with:
