@@ -20,6 +20,14 @@ def insert(path, anchor, block):
 if "QJSEngine" not in changes[host] or "qt6_wrap_cpp" not in changes[cmake]:
     raise SystemExit("Expected a clean OTQt6 source tree")
 
+# The pinned build exports ScriptEngine from both the DLL and its test
+# consumer on MSVC. Only toonzlib should define its staticMetaObject.
+exports = "add_definitions(\n    -DTOONZLIB_EXPORTS\n)"
+if changes[cmake].count(exports) == 1:
+    changes[cmake] = changes[cmake].replace(
+        exports, "target_compile_definitions(toonzlib PRIVATE TOONZLIB_EXPORTS)"
+    )
+
 for folder in sorted(root.iterdir()):
     if not folder.is_dir() or not (folder / "test.toonzscript").exists():
         continue
