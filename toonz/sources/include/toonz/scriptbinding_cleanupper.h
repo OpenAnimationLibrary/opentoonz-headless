@@ -9,7 +9,7 @@ class CleanupParameters;
 
 namespace TScriptBinding {
 
-class DVAPI Cleanupper final : public Wrapper {
+class TOONZ_SCRIPT_BINDING_API Cleanupper final : public Wrapper {
   Q_OBJECT
   std::unique_ptr<CleanupParameters> m_params;
 

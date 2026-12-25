@@ -18,10 +18,11 @@ def read_json_message(process: subprocess.Popen[str]) -> dict:
     while True:
         line = process.stdout.readline()
         if not line:
+            details = "\n".join(diagnostics)
             stderr = process.stderr.read() if process.stderr else ""
             raise RuntimeError(
                 "Headless process ended before returning JSON.\n"
-                f"stdout diagnostics:\n{'\n'.join(diagnostics)}\n"
+                f"stdout diagnostics:\n{details}\n"
                 f"stderr:\n{stderr}"
             )
 

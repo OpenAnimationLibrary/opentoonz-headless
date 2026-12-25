@@ -8,7 +8,7 @@
 
 namespace TScriptBinding {
 
-class DVAPI Palette final : public Wrapper {
+class TOONZ_SCRIPT_BINDING_API Palette final : public Wrapper {
   Q_OBJECT
 
   TPalette *m_palette;
