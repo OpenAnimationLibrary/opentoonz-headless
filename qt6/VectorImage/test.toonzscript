@@ -1,0 +1,17 @@
+(function () {
+  var p = new Palette(), ink = p.addColor(68, 24, 92);
+  var s = new Stroke().addPoints([[0, 0], [4, 6, 2], [8, 0]]).setStyle(ink);
+  var v = new VectorImage(), errors = 0;
+  try { v.toImage(); } catch (e) { ++errors; }
+  try { v.addStroke(p); } catch (e) { ++errors; }
+  if (v.setPalette(p).addStroke(s) !== v || v.strokeCount !== 1)
+    throw Error("insert");
+  s.setStyle(1);
+  var snapshot = v.getStroke(0);
+  if (snapshot.style !== ink) throw Error("aliased input");
+  var image = v.toImage();
+  if (!(image instanceof Image) || image.type !== "Vector") throw Error("image");
+  v.removeStroke(0);
+  try { v.getStroke(0); } catch (e) { ++errors; }
+  return errors === 3 && v.strokeCount === 0 && snapshot.length > 0;
+})();
