@@ -10,6 +10,8 @@ For the Windows portable package, extract the entire ZIP and double-click **Run-
 .\toonz_headless.exe --script ".\examples\01-Palette.toonzscript"
 ```
 
+For an OpenGL render, run **Quick-Test.cmd** for a single pose or **Render-Teddy.cmd** for the [waving teddy example](toonz/sources/toonz_headless/test-kit/teddy/TEDDY.md). It creates a PNG sequence, an editable vector level and a local player.
+
 ## Headless Interface
 
 The `toonz_headless` binary provides a JSON-RPC 2.0 protocol for controlling OpenToonz without a GUI. Send one JSON object per line to stdin, read responses from stdout.

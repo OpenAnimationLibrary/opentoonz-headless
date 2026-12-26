@@ -146,7 +146,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Qt deployment failed' }
           New-Item -ItemType Directory -Force -Path "$out/platforms" | Out-Null
           Copy-Item "$env:QT_PATH/plugins/platforms/qoffscreen.dll" "$out/platforms/"
-          foreach ($file in 'Qt5Script.dll','Qt5Gui.dll','Qt5Core.dll','platforms/qoffscreen.dll') {
+          foreach ($file in 'Qt5Script.dll','Qt5Gui.dll','Qt5Core.dll','platforms/qoffscreen.dll','platforms/qwindows.dll') {
             if (!(Test-Path "$out/$file")) { throw "Missing $file" }
           }
 
@@ -156,6 +156,7 @@ jobs:
           $kit = 'toonz/sources/toonz_headless/test-kit'
           Copy-Item "$kit/Run-Tests.cmd","$kit/START-HERE.md",LICENSE.txt,HEADLESS_API.md headless/
           Copy-Item "$kit/examples" headless/examples -Recurse
+          Copy-Item "$kit/teddy/*" headless/ -Recurse
           Copy-Item stuff/doc/LICENSE headless/licenses -Recurse
 
       - name: Test packaged scripting session on Windows
@@ -198,6 +199,26 @@ jobs:
           }
           # Keep single-file evidence separate from the four-script reference run.
           Move-Item -LiteralPath results -Destination reference/single-file
+
+      - name: Render and check the packaged OpenGL teddy example
+        working-directory: headless
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          ./Render-Teddy.cmd
+          if ($LASTEXITCODE) { throw 'Teddy rendering or pixel checks failed' }
+          $runs = @(Get-ChildItem results -Directory -Filter 'run-*')
+          if ($runs.Count -ne 1) { throw 'Expected one new teddy render' }
+          Move-Item -LiteralPath $runs[0].FullName -Destination reference/teddy
+          if (!(Test-Path reference/teddy/Play.html)) { throw 'Missing PNG player' }
+
+          # Read the saved drawings in a fresh process, without the original script.
+          $env:QT_QPA_PLATFORM = 'windows'
+          Push-Location reference/teddy
+          try {
+            & ../../toonz_headless.exe --script ../../../toonz/sources/toonz_headless/test-kit/check_teddy_level.toonzscript
+            if ($LASTEXITCODE) { throw 'Could not reopen the teddy level' }
+          } finally { Pop-Location }
 
       - uses: actions/upload-artifact@v6
         with:

@@ -4,6 +4,10 @@ Extract the entire Windows x64 artifact to a writable folder. Double-click **Run
 
 Drag one trusted .js or .toonzscript file onto Run-Tests.cmd to run it by itself. Relative outputs from the launcher go in results. Scripts can access files with your permissions. For a first edit, change the frame count in 04-SpacingChart.toonzscript from 13 to 9 and run it again.
 
+## Render a vector drawing on Windows
+
+Use **Quick-Test.cmd** for a single OpenGL render or **Render-Teddy.cmd** for a three-second animation. The results folder opens when the test passes. Open **Play.html** there to watch the new frames. To preview the build's own output, open **reference/teddy/Play.html**. The **TEDDY.md** guide explains the editable vector level, renderer diagnostics and optional offscreen test.
+
 ## Command line
 
 From the extracted folder in PowerShell, run
