@@ -1,4 +1,5 @@
 
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QTextStream>
 #include <QJsonDocument>
@@ -156,8 +157,60 @@ private:
 static const char *rootVarName    = "TOONZROOT";
 static const char *systemVarPrefix = "TOONZ";
 
+// Process one file without mixing human-readable output into the RPC stream.
+static int runScript(QGuiApplication &app, const QString &path) {
+  const QFileInfo file(path);
+  if (!file.isFile() || !file.isReadable()) {
+    QTextStream err(stderr);
+    err << "Cannot read script: " << path << Qt::endl;
+    return 2;
+  }
+
+  // Reuse the built-in run() so script errors carry the source file and line.
+  // A JSON string literal also quotes backslashes and embedded quotes safely.
+  const QByteArray quoted =
+      QJsonDocument(QJsonArray{file.absoluteFilePath()}).toJson(
+          QJsonDocument::Compact);
+  const QString command = QStringLiteral("run(") +
+                          QString::fromUtf8(quoted.mid(1, quoted.size() - 2)) +
+                          QStringLiteral(")");
+  ScriptEngine engine;
+  bool failed = false;
+  QObject::connect(&engine, &ScriptEngine::output, &app,
+                   [&failed](int type, const QString &text) {
+                     if (type == ScriptEngine::UndefinedEvaluationResult) return;
+                     const bool error = type == ScriptEngine::SyntaxError ||
+                                        type == ScriptEngine::ExecutionError;
+                     if (error) failed = true;
+                     QTextStream stream(error || type == ScriptEngine::Warning
+                                            ? stderr
+                                            : stdout);
+                     stream.setCodec("UTF-8");
+                     stream << text << Qt::endl;
+                   });
+  QObject::connect(&engine, &ScriptEngine::evaluationDone, &app,
+                   [&failed]() { QCoreApplication::exit(failed ? 1 : 0); });
+  // Keep the main thread available for operations posted by script bindings.
+  QTimer::singleShot(0, &engine, [&engine, command]() { engine.evaluate(command); });
+  return app.exec();
+}
+
 int main(int argc, char *argv[]) {
+  if (argc > 1 && (qstrcmp(argv[1], "--script") == 0 ||
+                   qstrcmp(argv[1], "--help") == 0 || qstrcmp(argv[1], "-h") == 0) &&
+      qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM"))
+    qputenv("QT_QPA_PLATFORM", "offscreen");
   QGuiApplication app(argc, argv);
+  const QStringList args = app.arguments();
+  const bool script = args.size() == 3 && args.at(1) == "--script";
+  if (args.size() > 1 && !script) {
+    const bool help = args.size() == 2 &&
+                      (args.at(1) == "--help" || args.at(1) == "-h");
+    QTextStream out(help ? stdout : stderr);
+    out << "Usage: toonz_headless [--script FILE]\n"
+           "Without arguments, read JSON-RPC requests from stdin.\n";
+    return help ? 0 : 2;
+  }
 
   QCoreApplication::setOrganizationName("OpenToonz");
   QCoreApplication::setOrganizationDomain("opentoonz.github.io");
@@ -176,6 +229,8 @@ int main(int argc, char *argv[]) {
   initSoundIo();
   initStdFx();
   initColorFx();
+
+  if (script) return runScript(app, args.at(2));
 
   // Print ready message
   QTextStream out(stdout);
