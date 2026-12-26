@@ -2,6 +2,14 @@
 
 A headless, programmatically controllable fork of [OpenToonz](https://github.com/opentoonz/opentoonz) — the open-source 2D animation software. Exposes the full animation pipeline via a JSON-RPC interface over stdin/stdout, designed for automated workflows.
 
+## Test a script
+
+For the Windows portable package, extract the entire ZIP and double-click **Run-Tests.cmd**. Drop one script onto the launcher to test it separately. The [script guide](toonz/sources/toonz_headless/test-kit/START-HERE.md) covers examples, output files and process exit codes.
+
+```powershell
+.\toonz_headless.exe --script ".\examples\01-Palette.toonzscript"
+```
+
 ## Headless Interface
 
 The `toonz_headless` binary provides a JSON-RPC 2.0 protocol for controlling OpenToonz without a GUI. Send one JSON object per line to stdin, read responses from stdout.

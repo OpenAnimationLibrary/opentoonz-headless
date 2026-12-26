@@ -1,0 +1,9 @@
+// Edit the red, green, blue and alpha values. Each channel is 0..255.
+var palette = new Palette();
+palette.addPage("Ink");
+var ink = palette.addColor(66, 26, 102, 255);
+var rgba = palette.getStyleColor(ink);
+if (rgba.r !== 66 || rgba.g !== 26 || rgba.b !== 102 || rgba.a !== 255)
+    throw new Error("Palette returned the wrong color");
+print("Palette: style " + ink + " = RGBA " +
+      [rgba.r, rgba.g, rgba.b, rgba.a].join(", "));
