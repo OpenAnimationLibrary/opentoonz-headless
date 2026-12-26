@@ -16,7 +16,9 @@ function origin(x, y, angle) {
     cs = Math.cos(angle); sn = Math.sin(angle);
 }
 function pt(x, y, r) {
-    return [x0 + cs*x - sn*y, y0 + sn*x + cs*y, r];
+    // PLI stores the maximum stroke radius in one byte. Use half-scale
+    // geometry and double the camera DPI to keep the same pixel footprint.
+    return [(x0 + cs*x - sn*y)*0.5, (y0 + sn*x + cs*y)*0.5, r*0.5];
 }
 function draw(id, points) {
     var stroke = new Stroke();
@@ -24,6 +26,8 @@ function draw(id, points) {
     stroke.build();
     stroke.setStyle(id);
     art.addStroke(stroke);
+    // Each mark is a separate object. Never auto-close between overlaid inks.
+    art.group(art.strokeCount-1, 1);
 }
 function bar(id, x, y, endX, endY, r) {
     draw(id, [pt(x,y,r), pt(endX,endY,r)]);
@@ -279,7 +283,7 @@ var camera = new Rasterizer();
 camera.colorMapped = false; // Full-color TOfflineGL path
 camera.antialiasing = true;
 camera.xres = camera.yres = size;
-camera.dpi = 53.33333; // Stage::inch, one drawing unit per pixel
+camera.dpi = 106.66666; // 2 * Stage::inch, for the half-scale vector level
 var level = new Level();
 for (var f = 0; f < frames; f++) {
     art = new VectorImage();

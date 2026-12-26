@@ -6,10 +6,11 @@ var camera = new Rasterizer();
 camera.colorMapped = false;
 camera.antialiasing = true;
 camera.xres = camera.yres = 768;
-camera.dpi = 53.33333;
+camera.dpi = 106.66666;
 var checks = [1, 25, 36];
 for (var i=0; i<checks.length; i++) {
     var f = checks[i];
+    print("Checking frame " + f);
     var drawing = saved.getFrame(f);
     if (!drawing || drawing.type !== "Vector")
         throw new Error("Missing vector drawing at frame " + f);
