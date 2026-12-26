@@ -1,0 +1,10 @@
+// Run from a completed teddy render folder, in a fresh process.
+var saved = new Level("vector/Teddy.pli");
+if (saved.type !== "Vector" || saved.frameCount !== 36)
+    throw new Error("Expected a 36-frame vector level, got " + saved);
+for (var f = 1; f <= saved.frameCount; f++) {
+    var drawing = saved.getFrame(f);
+    if (!drawing || drawing.type !== "Vector" || !drawing.toVectorImage().strokeCount)
+        throw new Error("Missing or empty vector drawing at frame " + f);
+}
+print("Reopened all 36 vector drawings from vector/Teddy.pli");
