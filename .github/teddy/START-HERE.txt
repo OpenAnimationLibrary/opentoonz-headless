@@ -1,0 +1,74 @@
+TEDDY'S WAVE
+OT-Headless  |  Windows x64  |  OpenGL vector rendering
+
+Extract the entire ZIP to a writable folder, such as F:\OT-Teddy.
+Keep the executable, DLLs, platform plug-ins and scripts together.
+
+1. Double-click Quick-Test.cmd to draw the first pose and check one PNG.
+2. Double-click Render-Teddy.cmd for the full three-second loop.
+3. Open Play.html in the new results folder. Use Space to pause, the
+   arrow keys to step, or drag the slider. Frame 25 is the blink.
+
+After each successful run, Explorer opens that run's results folder.
+Look for PASS in test-log.txt. Each run writes a new results\run-* folder.
+You can remove earlier results when you no longer need them.
+
+OUTPUT
+
+Teddy.0001.png through Teddy.0036.png are full-color 768 x 768 renders.
+The quick test produces just the first drawing. The full set plays at
+12 fps or on twos at 24 fps. The last exposure leads into the first.
+
+vector\Teddy.pli is the corresponding editable OpenToonz vector level.
+Load it as a level in OpenToonz. Use a square camera 7.2 inches wide
+and high for the same framing. Each brush mark is grouped separately.
+Use the Group tools or Ungroup to edit individual marks. The PLI writer
+rounds coordinates and brush widths, so fine edges can differ slightly.
+
+Play.html is a local viewer for the freshly rendered sequence. Keep it
+next to all 36 PNGs. It needs no web server, network or extra codecs.
+The reference folder in the ZIP is optional and never used as input.
+
+WHAT THE TEST COVERS
+
+The script creates a Palette, builds Stroke objects and assembles a new
+VectorImage for each pose. Rasterizer.colorMapped is false. This selects
+OpenToonz's full-color TOfflineGL path. Each raster is saved as a PNG.
+The script then saves the original drawings together as a vector level.
+
+This Windows x64 test build uses Qt 5.15.2 and QtScript. The tracing
+option OT_HEADLESS_GL_TRACE=1 records the OpenGL vendor, renderer and
+version from the active vector context. It is set only for this test.
+A renderer such as Microsoft GDI Generic means software OpenGL. A PASS
+confirms the tested path works and does not establish GPU acceleration.
+
+The launcher checks the process return code, one OpenGL record per frame,
+PNG format and dimensions, six colors in the expected areas of each
+drawing, distinct sampled frames and a nonempty vector level. It uses
+Windows PowerShell and System.Drawing. No Python or FFmpeg is needed.
+
+TROUBLESHOOTING
+
+If you see a warning about createPlatformOpenGLContext, compare a run
+of Render-Teddy.cmd with Test-Offscreen.cmd. The latter deliberately
+selects Qt's offscreen platform. Its startup messages are separate from
+the native Windows OpenGL context used to draw the bear. Review the
+OpenGL records, the PNGs and the final test result in both logs.
+
+If a run fails, keep test-log.txt and any PNGs it produced. If Windows
+reports a missing MSVC runtime, check the Microsoft Visual C++ x64
+Redistributable installation. Extract to a local folder before running.
+
+EDITING
+
+Edit scripts\Teddy.toonzscript in a text editor. Try changing the swing
+in wave() or the angle in head(). The kit checks specific palette colors,
+areas and frame counts. If you change those, update the validator too.
+Only run scripts you trust. They have access to your files.
+
+Runtime source and diagnostic change
+https://github.com/OpenAnimationLibrary/opentoonz-headless/commit/e0d73cd32cb173edaa47c318eed07d7e0a9146c0
+Windows build
+https://github.com/OpenAnimationLibrary/opentoonz-headless/actions/runs/51867125306
+
+See LICENSE.txt and licenses\ for the project and dependency notices.

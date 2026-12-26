@@ -18,38 +18,58 @@ jobs:
       - uses: actions/download-artifact@v6
         with:
           github-token: ${{ github.token }}
-          run-id: 51863171324
-          name: toonz_headless-Windows-x64-da92a3f32fea5f0b884e1838b24b4d159d63bfa0
+          run-id: 51867125306
+          name: teddy-runtime-x64
           path: 'Teddy Test'
       - name: Test the Windows kit
         working-directory: 'Teddy Test'
         shell: pwsh
         run: |
           Copy-Item '../.github/teddy/*' . -Recurse -Force
-          $env:OT_HEADLESS_ALLOW_LEGACY = '1'
-          ./Render-Teddy.cmd
-          if ($LASTEXITCODE) { throw "Teddy test failed" }
-          $out = Get-ChildItem results -Directory -Filter 'run-*' | Select-Object -First 1
-          Rename-Item $out.FullName loop
-          ./Quick-Test.cmd
-          if ($LASTEXITCODE) { throw "Quick test failed" }
-      - name: Inspect the offline player and native level
+          function Check-Launch($file, $label) {
+            & "./$file"
+            if ($LASTEXITCODE) { throw "$label test failed" }
+            $out = @(Get-ChildItem results -Directory -Filter 'run-*')
+            if ($out.Count -ne 1) { throw 'Expected a fresh folder' }
+            Rename-Item $out[0].FullName $label
+          }
+          Check-Launch 'Quick-Test.cmd' 'still'
+          Check-Launch 'Render-Teddy.cmd' 'loop'
+          Check-Launch 'Test-Offscreen.cmd' 'offscreen'
+          if (!(Test-Path 'results/loop/Play.html')) { throw 'Missing player' }
+          if ((Get-FileHash results/still/Teddy.0001.png).Hash -ne (Get-FileHash results/loop/Teddy.0001.png).Hash) {
+            throw 'Still does not match the first pose'
+          }
+          $same = 0
+          foreach ($png in Get-ChildItem results/loop/*.png) {
+            if ((Get-FileHash $png.FullName).Hash -eq (Get-FileHash "results/offscreen/$($png.Name)").Hash) { $same++ }
+          }
+          Write-Output "$same PNG files are byte-identical in Windows and offscreen modes"
+      - name: Reopen all drawings from disk and render each again
         working-directory: 'Teddy Test/results/loop'
+        timeout-minutes: 2
+        run: |
+          $env:QT_QPA_PLATFORM = 'windows'
+          $env:OT_HEADLESS_GL_TRACE = '1'
+          & ../../toonz_headless.exe --script ../../scripts/Reload.toonzscript
+          if ($LASTEXITCODE) { throw 'Reopening the vector level failed' }
+          if (@(Get-ChildItem 'vector/Reload.*.png').Count -ne 36) { throw 'Incomplete PLI' }
+      - name: Confirm the validator rejects a duplicated drawing and missing GL trace
+        working-directory: 'Teddy Test/results'
         shell: python
         run: |
-          import pathlib, subprocess, os, json
-          def test(mode, command, timeout=20):
-              try:
-                  p = subprocess.run(command, capture_output=True, timeout=timeout)
-                  print(mode, p.returncode, p.stdout[-900:], p.stderr[-600:])
-              except subprocess.TimeoutExpired as e:
-                  print(mode, 'timeout', e.stdout, e.stderr)
-          folder = pathlib.Path.cwd()
-          chrome = pathlib.Path(os.environ['ProgramFiles'], 'Google/Chrome/Application/chrome.exe')
-          if chrome.is_file():
-              test('preview', [str(chrome), '--headless', '--disable-gpu', '--no-first-run', '--hide-scrollbars', '--window-size=960,900', '--screenshot='+str(folder / 'vector/viewer.png'), '--virtual-time-budget=1200', (folder/'Play.html').as_uri()])
-          os.environ['QT_QPA_PLATFORM'] = 'windows'
-          test('Reopen', [str(folder.parent.parent / 'toonz_headless.exe'), '--script', str(folder.parent.parent / 'scripts/Reload.toonzscript')], 25)
+          import os, subprocess, shutil, pathlib
+          os.environ['TEDDY_FRAMES'] = '36'
+          check = pathlib.Path('../scripts/Validate-Teddy.ps1').resolve()
+          probe = pathlib.Path('duplicate-check')
+          shutil.copytree('loop', probe)
+          shutil.copyfile(probe/'Teddy.0001.png', probe/'Teddy.0002.png')
+          for expected in ['distinct sampled views', 'OpenGL trace records']:
+              p = subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-File',str(check)], cwd=probe, capture_output=True, text=True)
+              print(p.stdout,p.stderr)
+              assert p.returncode != 0 and expected in p.stdout
+              (probe/'test-log.txt').write_text('No traces recorded')
+          shutil.rmtree(probe)
       - uses: actions/upload-artifact@v6
         if: always()
         with:

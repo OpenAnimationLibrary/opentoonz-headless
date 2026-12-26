@@ -5,8 +5,16 @@ if ($frames -notin @(1,36)) { throw "Use Render-Teddy.cmd to run this test." }
 $size = 768
 $step = 12
 $tolerance = 4
-$palette = @('#201336', '#EB9144', '#FFE8B8', '#7234A5', '#FF5775')
-$margin = $size / 6
+$palette = @('#201336', '#EB9144', '#FFE8B8', '#7234A5', '#FF5775', '#C8674B')
+# Sample one area for each color. The paw and smile must be right side up.
+$regions = @{
+    '#201336' = @(0,0,66,66)
+    '#EB9144' = @(185,160,488,306)
+    '#FFE8B8' = @(240,254,474,405)
+    '#7234A5' = @(221,332,513,489)
+    '#FF5775' = @(322,458,430,566)
+    '#C8674B' = @(530,135,753,480)
+}
 
 try {
     Add-Type -AssemblyName System.Drawing
@@ -14,10 +22,8 @@ try {
     $pattern = 'OpenGL vendor=[^|\r\n]+ \| renderer=[^|\r\n]+ \| version=[^\r\n]+'
     $traces = [regex]::Matches($log, $pattern)
     if ($traces.Count -eq $frames) {
-        Write-Output "$frames OpenGL trace records. First record follows."
-        Write-Output $traces[0].Value
-    } elseif ($traces.Count -eq 0 -and $env:OT_HEADLESS_ALLOW_LEGACY -eq '1') {
-        Write-Output 'Legacy mode. No OpenGL trace available. Only the images will be checked.'
+        Write-Output "$frames OpenGL context checks passed."
+        Write-Output ($traces[0].Value -replace '^OpenGL vendor=', 'Vendor=')
     } else {
         throw "Expected $frames OpenGL trace records, found $($traces.Count)."
     }
@@ -48,11 +54,9 @@ try {
                     $sample.Add($p.G)
                     $sample.Add($p.B)
                     if (!$missing.Count -or $p.A -lt 250) { continue }
-                    $central = $x -ge $margin -and $x -lt ($size - $margin) -and
-                               $y -ge $margin -and $y -lt ($size - $margin)
                     foreach ($hex in @($missing.Keys)) {
-                        # The background may only be visible around the edges.
-                        if (!$central -and $hex -ne $palette[0]) { continue }
+                        $r = $regions[$hex]
+                        if ($x -lt $r[0] -or $y -lt $r[1] -or $x -ge $r[2] -or $y -ge $r[3]) { continue }
                         $c = $missing[$hex]
                         if ([Math]::Abs([int]$p.R - $c.R) -le $tolerance -and
                             [Math]::Abs([int]$p.G - $c.G) -le $tolerance -and
