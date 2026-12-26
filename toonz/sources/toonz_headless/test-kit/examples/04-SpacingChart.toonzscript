@@ -1,0 +1,41 @@
+// Draw a spacing chart on a CPU raster. Edit frames and height to experiment.
+// Each gold ball marks one frame. The shorter gaps at the top show slower motion.
+var frames = 13;
+var height = 186;
+var colors = new Palette();
+function color(r, g, b) { return colors.addColor(r, g, b, 255); }
+var paper = color(28, 15, 48);
+var rule = color(76, 48, 111);
+var ground = color(192, 156, 239);
+var shade = color(141, 65, 33);
+var gold = color(255, 177, 64);
+var light = color(255, 235, 156);
+var canvas = new RasterCanvas(800, 320);
+canvas.setPalette(colors);
+function box(x, y, w, h, id) {
+    canvas.rectFill(x, y, x + w - 1, y + h - 1, id);
+}
+function disc(x, y, rx, ry, id) {
+    for (var j = -ry; j <= ry; j++) {
+        var r = Math.round(rx * Math.sqrt(1 - j*j/(ry*ry)));
+        box(x - r, y + j, 2*r + 1, 1, id);
+    }
+}
+box(0, 0, 800, 320, paper);
+box(24, 44, 752, 2, ground);
+for (var i = 0; i < frames; i++) {
+    var t = i / (frames - 1);
+    var x = Math.round(52 + 696*t);
+    var rise = Math.round(4 * height * t * (1 - t));
+    var contact = (i === 0 || i === frames - 1);
+    var rx = contact ? 24 : 17;
+    var ry = contact ? 12 : 18;
+    var y = 46 + ry + rise;
+    box(x, 46, 1, rise, rule);
+    box(x - 1, 31, 3, 9, ground);
+    disc(x, y, rx, ry, shade);
+    disc(x, y + 2, rx - 1, ry - 2, gold);
+    disc(x - 5, y + Math.round(ry/2), 5, 3, light);
+}
+canvas.toImage().save("SpacingChart.png");
+print("RasterCanvas: wrote SpacingChart.png (800 x 320)");

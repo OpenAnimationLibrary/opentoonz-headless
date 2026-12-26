@@ -1,0 +1,14 @@
+// A drawing shares its palette and takes a copy of each stroke.
+var colors = new Palette();
+var purple = colors.addColor(66, 26, 102, 255);
+var path = new Stroke();
+path.addPoints([[0, 0, 1], [30, 50, 4], [60, 0, 1]]);
+path.build();
+path.setStyle(purple);
+var drawing = new VectorImage();
+drawing.setPalette(colors);
+drawing.addStroke(path);
+var image = drawing.toImage();
+if (drawing.strokeCount !== 1 || image.type !== "Vector")
+    throw new Error("Vector image conversion failed");
+print("VectorImage: " + drawing.strokeCount + " stroke, type " + image.type);

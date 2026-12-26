@@ -91,6 +91,10 @@ jobs:
         timeout-minutes: 2
         run: python3 .github/scripts/headless_smoke_test.py "$BUILD_DIR/bin/toonz_headless"
 
+      - name: Run headless script files and verify the PNG
+        timeout-minutes: 3
+        run: python3 toonz/sources/toonz_headless/test-kit/check_files.py "$BUILD_DIR/bin/toonz_headless" toonz/sources/toonz_headless/test-kit/examples
+
       - name: Show compiler cache statistics
         if: always()
         run: ccache --show-stats
