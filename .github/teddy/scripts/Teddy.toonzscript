@@ -68,16 +68,16 @@ function skyScene(t) {
     spot(violet,0,-11,285);
     spot(mist,0,-45,247);
     // Fixed stars sit behind the moving figure. Only their light pulses.
-    var stars = [[-280,154,18],[-194,286,10],[49,326,14],[243,199,21],
-                 [288,-88,12],[-280,-92,11],[-217,21,17],[310,126,7],
+    var stars = [[-280,154,18],[-222,278,10],[29,332,13],[254,226,21],
+                 [288,-88,12],[-280,-92,11],[-217,21,17],[332,159,8],
                  [-92,326,6],[217,-174,8]];
     for (var i=0; i<stars.length; i++) {
         var star = stars[i];
         sparkle(star[0],star[1],star[2]*(1+0.19*sin(2*t+i*2)),i%3===1?dust:moon);
     }
     var dots = [[-320,37],[-206,-92],[-248,193],[-255,62],[-321,-62],
-                [164,287],[298,185],[213,161],[315,-63],[241,-135],
-                [15,290],[-249,-139],[-166,301],[284,146],[-282,239],[267,242]];
+                [164,287],[303,200],[187,218],[315,-63],[241,-135],
+                [-11,296],[-249,-139],[-166,301],[296,162],[-282,239],[259,277]];
     for (var j=0; j<dots.length; j++)
         spot(j%3===0?lilac:dust,dots[j][0],dots[j][1],(j%3)+1.6);
     oval(dusk,0,-273,277,42);
@@ -114,26 +114,26 @@ function foot(side, t) {
 }
 function wave(t, lean, lift) {
     // The paw follows the elbow, and the wrist trails it on each reversal.
-    var beat = 2*t + 0.25*sin(t);
-    var ex = 184+lean+6*cos(beat-0.6), ey = -35+lift+7*sin(beat-0.6);
-    var angle = 1.08+0.34*sin(beat)+0.09*sin(t);
-    var px = ex+105*cos(angle), py = ey+105*sin(angle);
+    var beat = 2*t + 0.6 + 0.29*sin(t);
+    var ex = 184+lean+5*cos(beat-0.6)+12*sin(beat), ey = -11+lift+19*sin(beat-0.6);
+    var angle = 1.08+0.378*sin(beat)+0.065*sin(t);
+    var px = ex+111*cos(angle), py = ey+111*sin(angle);
     origin(0,0,0);
     var sx = 64+lean, sy = -60+lift;
     arc(ink,sx,sy,ex,ey-20,px,py,51);
     arc(toast,sx,sy,ex,ey-20,px,py,43);
     arc(fur,sx,sy+5,ex-2,ey-12,px-3,py+3,37);
-    origin(px,py,angle-1.46-0.23*cos(beat));
+    origin(px,py,angle-1.46-0.27*cos(beat));
     oval(ink,0,0,53,58);
     oval(tan,0,0,46,51);
     oval(fur,-1,4,44,47);
     arc(gold,-26,32,-14,45,3,42,4);
     pads(1);
     // Two little motion lines lift away on the outside of the gesture.
-    if (cos(beat) < 0.2) {
-        var dist = 5*(0.2-cos(beat));
-        arc(moon,58,37+dist,66,22+dist,67,8+dist,2.6);
-        arc(moon,72,43+dist,78,33+dist,79,23+dist,2.2);
+    var power = Math.min(1,(0.5-cos(beat))*1.25);
+    if (power > 0.12) {
+        arc(moon,58,26+16*power,66,26,67,26-15*power,2.8*power);
+        arc(moon,72,36+12*power,78,35,79,35-11*power,2.4*power);
     }
 }
 function body(t, lean, lift) {
@@ -146,7 +146,7 @@ function body(t, lean, lift) {
     oval(rim,4,-4,87,99);
     oval(vanilla,5,3,85,91);
     // Heart appliqué on the tummy.
-    var hx=9, hy=-23;
+    var hx=7, hy=-23;
     bar(berry,hx-14,hy+12,hx,hy-6,14);
     bar(berry,hx+14,hy+12,hx,hy-6,14);
     bar(rose,hx-14,hy+15,hx,hy-3,12);
@@ -173,7 +173,7 @@ function scarf(t, lean, lift) {
     origin(-19+lean,-30+lift,0.05*sin(t+0.2));
     // The end of the knitted scarf lags behind the torso.
     var wind = 13*sin(t-0.9)+6*sin(2*t-0.5);
-    var x = 89+wind, y = -105+0.35*wind;
+    var x = 95+wind, y = -102+0.35*wind;
     for (var i=-2;i<=2;i++)
         bar(i%2?grape:silk,x+i*9,y-13,x+4+i*10,y-33+2*i,3.6);
     arc(cocoa,55,6,61,-66,x,y,31);

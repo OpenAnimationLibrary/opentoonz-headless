@@ -1,0 +1,18 @@
+// Check the editable level in an independent process, without the drawing code.
+var saved = new Level("vector/Teddy.pli");
+if (saved.frameCount !== 36 || saved.type !== "Vector")
+    throw new Error("Wrong saved level: " + saved);
+var camera = new Rasterizer();
+camera.colorMapped = false;
+camera.antialiasing = true;
+camera.xres = camera.yres = 768;
+camera.dpi = 53.33333;
+var checks = [1, 25, 36];
+for (var i=0; i<checks.length; i++) {
+    var f = checks[i];
+    var drawing = saved.getFrame(f);
+    if (!drawing || drawing.type !== "Vector")
+        throw new Error("Missing vector drawing at frame " + f);
+    print("Reopened " + saved + " | drawing " + f + " | " + drawing.toVectorImage().strokeCount + " strokes");
+    camera.rasterize(drawing).save("vector/Reload." + ("0000"+f).slice(-4) + ".png");
+}

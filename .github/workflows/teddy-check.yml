@@ -29,6 +29,16 @@ jobs:
           $env:OT_HEADLESS_ALLOW_LEGACY = '1'
           ./Render-Teddy.cmd
           if ($LASTEXITCODE) { throw "Teddy test failed" }
+      - name: Check the saved level in a new process
+        working-directory: 'Teddy Test'
+        timeout-minutes: 2
+        run: |
+          $root = $pwd
+          $out = Get-ChildItem results -Directory -Filter 'run-*' | Select-Object -First 1
+          cd $out.FullName
+          $env:QT_QPA_PLATFORM = 'windows'
+          & "$root/toonz_headless.exe" --script "$root/scripts/Reload.toonzscript"
+          if ($LASTEXITCODE) { throw "Reopening the vector level failed" }
       - uses: actions/upload-artifact@v6
         if: always()
         with:
