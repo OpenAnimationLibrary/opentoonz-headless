@@ -1,7 +1,7 @@
 // Teddy | An OT-Headless vector drawing. No raster templates or external assets.
 // In stage coordinates (0,0) is the middle and positive Y points up.
 var size = 768;
-var frames = 36;
+var frames = (typeof stillOnly !== "undefined" && stillOnly) ? 1 : 36;
 var palette = new Palette();
 palette.addPage("Teddy");
 function color(rgb) {
@@ -297,3 +297,4 @@ for (var f = 0; f < frames; f++) {
     level.setFrame(f+1, source);
 }
 level.save("vector/Teddy.pli");
+print("Saved vector/Teddy.pli with " + level.frameCount + " drawings");

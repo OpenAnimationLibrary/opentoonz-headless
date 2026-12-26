@@ -1,11 +1,11 @@
 # Invoked inside a fresh render folder by Render-Teddy.cmd.
 $ErrorActionPreference = 'Stop'
-$frames = 36
+$frames = [int]$env:TEDDY_FRAMES
+if ($frames -notin @(1,36)) { throw "Use Render-Teddy.cmd to run this test." }
 $size = 768
-$minDistinct = 32
 $step = 12
 $tolerance = 4
-$palette = @('#201336', '#EB9144', '#FFE8B8')
+$palette = @('#201336', '#EB9144', '#FFE8B8', '#7234A5', '#FF5775')
 $margin = $size / 6
 
 try {
@@ -25,11 +25,12 @@ try {
     $files = @(Get-ChildItem -File -Filter '*.png')
     if ($files.Count -ne $frames) { throw "Expected $frames PNGs, found $($files.Count)." }
     $distinct = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-    $missing = @{}
-    foreach ($hex in $palette) { $missing[$hex] = [Drawing.ColorTranslator]::FromHtml($hex) }
+    $inks = @{}
+    foreach ($hex in $palette) { $inks[$hex] = [Drawing.ColorTranslator]::FromHtml($hex) }
 
     for ($frame = 1; $frame -le $frames; $frame++) {
         $name = 'Teddy.{0:D4}.png' -f $frame
+        $missing = $inks.Clone()
         $image = [Drawing.Bitmap]::new((Join-Path $PWD $name))
         try {
             if ($image.Width -ne $size -or $image.Height -ne $size -or
@@ -61,6 +62,7 @@ try {
                     }
                 }
             }
+            if ($missing.Count) { throw "Missing opaque colors in $name ($($missing.Keys -join ', '))." }
             $key = [Convert]::ToBase64String($sample.ToArray())
             [void]$distinct.Add($key)
         } finally {
@@ -68,9 +70,10 @@ try {
         }
     }
     Write-Output "Found $frames PNGs at $size x $size with $($distinct.Count) distinct sampled views."
-    if ($distinct.Count -lt $minDistinct) { throw "Expected at least $minDistinct distinct sampled views." }
-    if ($missing.Count) { throw "No matching opaque pixels for $($missing.Keys -join ', ')." }
-    Write-Output "PASS. Sampled palette matches $($palette -join ', ')."
+    if ($distinct.Count -lt $frames) { throw "Expected at least $frames distinct sampled views." }
+    $level = Get-Item -LiteralPath 'vector/Teddy.pli'
+    if ($level.Length -lt 512) { throw "Missing vector level data." }
+    Write-Output "PASS. Every frame matches the sample palette $($palette -join ', ')."
     exit 0
 } catch {
     Write-Output "FAILED. $($_.Exception.Message)"

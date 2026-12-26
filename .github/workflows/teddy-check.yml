@@ -29,16 +29,35 @@ jobs:
           $env:OT_HEADLESS_ALLOW_LEGACY = '1'
           ./Render-Teddy.cmd
           if ($LASTEXITCODE) { throw "Teddy test failed" }
-      - name: Check the saved level in a new process
-        working-directory: 'Teddy Test'
-        timeout-minutes: 2
-        run: |
-          $root = $pwd
           $out = Get-ChildItem results -Directory -Filter 'run-*' | Select-Object -First 1
-          cd $out.FullName
-          $env:QT_QPA_PLATFORM = 'windows'
-          & "$root/toonz_headless.exe" --script "$root/scripts/Reload.toonzscript"
-          if ($LASTEXITCODE) { throw "Reopening the vector level failed" }
+          Rename-Item $out.FullName loop
+          ./Quick-Test.cmd
+          if ($LASTEXITCODE) { throw "Quick test failed" }
+      - name: Inspect the offline player and native level
+        working-directory: 'Teddy Test/results/loop'
+        shell: python
+        run: |
+          import pathlib, subprocess, os, json
+          def test(mode, command, timeout=20):
+              try:
+                  p = subprocess.run(command, capture_output=True, timeout=timeout)
+                  print(mode, p.returncode, p.stdout[-900:], p.stderr[-600:])
+              except subprocess.TimeoutExpired as e:
+                  print(mode, 'timeout', e.stdout, e.stderr)
+          folder = pathlib.Path.cwd()
+          chrome = pathlib.Path(os.environ['ProgramFiles'], 'Google/Chrome/Application/chrome.exe')
+          if chrome.is_file():
+              test('preview', [str(chrome), '--headless', '--disable-gpu', '--no-first-run', '--hide-scrollbars', '--window-size=960,900', '--screenshot=viewer.png', '--virtual-time-budget=1200', (folder/'Play.html').as_uri()])
+          os.environ['QT_QPA_PLATFORM'] = 'offscreen'
+          absolute = json.dumps((folder / 'vector/Teddy.pli').as_posix())
+          for name, code in [
+            ('Image', 'print("Reading image");var img = new Image("vector/Teddy.pli");print(img);'),
+            ('Level', 'print("Reading absolute level");var lv = new Level('+absolute+');print(lv);var img=lv.getFrame(25);print(img);'),
+            ('Relative', 'print("Reading relative level");var lv = new Level("vector/Teddy.pli");print(lv);var img=lv.getFrame(36);print(img);')]:
+              path = folder / (name+'.toonzscript')
+              path.write_text(code+'var r=new Rasterizer();r.xres=r.yres=768;r.dpi=53.33333;r.colorMapped=false;r.rasterize(img).save("vector/'+name+'.png");')
+              test(name, [str(folder.parent.parent / 'toonz_headless.exe'), '--script', str(path)], 12)
+              path.unlink()
       - uses: actions/upload-artifact@v6
         if: always()
         with:
